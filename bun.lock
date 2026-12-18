@@ -599,6 +599,19 @@
         "fast-check": "catalog:",
       },
     },
+    "packages/shiyou": {
+      "name": "@opencode/shiyou",
+      "version": "2.6.3",
+      "devDependencies": {
+        "@opencode/plugin": "workspace:*",
+        "@opencode/schema": "workspace:*",
+        "@tsconfig/bun": "catalog:",
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "effect": "catalog:",
+        "jsonc-parser": "3.3.1",
+      },
+    },
     "packages/simulation": {
       "name": "@opencode/simulation",
       "version": "2.6.3",
@@ -1554,6 +1567,8 @@
     "@opencode/sdk": ["@opencode/sdk@workspace:packages/sdk"],
 
     "@opencode/server": ["@opencode/server@workspace:packages/server"],
+
+    "@opencode/shiyou": ["@opencode/shiyou@workspace:packages/shiyou"],
 
     "@opencode/simulation": ["@opencode/simulation@workspace:packages/simulation"],
 
