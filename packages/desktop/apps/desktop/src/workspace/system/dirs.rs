@@ -30,8 +30,9 @@ use rune::dirs::AppDirs;
 
 use crate::App;
 
-const APP_ID: &str = "rune-opencode";
-const DEBUG_APP_ID: &str = "rune-opencode.debug";
+// shiyou: its own folders: `shiyou` wherever the notes above say `rune-opencode`, and `shiyou` logs.
+const APP_ID: &str = "shiyou";
+const DEBUG_APP_ID: &str = "shiyou.debug";
 
 /// The app's folders, for code that removes them (`install`).
 pub(crate) fn app() -> Option<&'static AppDirs> {
@@ -56,8 +57,7 @@ fn release_id() -> &'static str {
 
 fn pr_id() -> String {
     let pr = option_env!("OPENCODE_RUNE_BUNDLE_ID").and_then(|id| {
-        id.strip_prefix("ai.opencode.desktop.pr.")
-            .or_else(|| id.strip_prefix("anomaly.opencode-rune.pr."))
+        id.strip_prefix("com.shiyou.desktop.pr.")
     });
     match pr {
         Some(n) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => format!("{APP_ID}.pr-{n}"),
@@ -98,7 +98,7 @@ pub fn cache() -> Option<PathBuf> {
 pub fn logs() -> Option<PathBuf> {
     let app = app()?;
     #[cfg(target_os = "macos")]
-    let logs = app.sibling(&format!("opencode-rune{}", app.id().strip_prefix(APP_ID).unwrap_or_default())).logs().to_owned();
+    let logs = app.sibling(&format!("shiyou{}", app.id().strip_prefix(APP_ID).unwrap_or_default())).logs().to_owned();
     #[cfg(not(target_os = "macos"))]
     let logs = app.logs().to_owned();
     Some(logs)
@@ -118,7 +118,7 @@ pub fn updates() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     let cache = {
         let bundle = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-            Some("beta") => "anomaly.opencode-rune.beta",
+            Some("beta") => "com.shiyou.desktop.beta",
             _ => opencode_feature_updater::mac::TEAM_BUNDLE_ID,
         };
         app.sibling(bundle).cache().join("Updates")
@@ -137,13 +137,14 @@ pub fn updates() -> Option<PathBuf> {
 ///   `perf/launch.bench.ts`, which places its fixture under `config/ai.opencode.desktop`).
 pub fn official() -> Vec<PathBuf> {
     let Some(app) = app() else { return Vec::new() };
+    // shiyou: the Electron shiyou's own folders (up to 2.2.8), never an installed OpenCode's.
     let names: &[&str] = if app.is_rooted() || cfg!(debug_assertions) {
-        &["ai.opencode.desktop.dev", "ai.opencode.desktop"]
+        &["com.shiyou.desktop.dev", "com.shiyou.desktop"]
     } else {
         match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-            Some("stable") => &["ai.opencode.desktop"],
-            Some("beta") => &["ai.opencode.desktop.beta"],
-            _ => &["ai.opencode.desktop.dev", "ai.opencode.desktop"],
+            Some("stable") => &["com.shiyou.desktop"],
+            Some("beta") => &["com.shiyou.desktop.beta"],
+            _ => &["com.shiyou.desktop.dev", "com.shiyou.desktop"],
         }
     };
     names.iter().map(|n| app.sibling(n).config().to_owned()).collect()

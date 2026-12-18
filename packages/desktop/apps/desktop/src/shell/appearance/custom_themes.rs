@@ -340,16 +340,12 @@ mod native {
     }
 
     /// Resolves the global OpenCode themes folder matching CLI config discovery
-    /// (`OPENCODE_CONFIG_DIR/themes`, else `<XDG_CONFIG_HOME || <home>/.config>/opencode/themes`).
+    /// (`OPENCODE_CONFIG_DIR/themes`, else, in shiyou, its own server's config folder's `themes`).
     fn user_themes_dir() -> Option<PathBuf> {
         if let Some(custom) = std::env::var_os("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()) {
             return Some(PathBuf::from(custom).join("themes"));
         }
-        let base = std::env::var_os("XDG_CONFIG_HOME")
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-            .or_else(|| rune::dirs::home_from(|k| std::env::var_os(k)).map(|home| home.join(".config")))?;
-        Some(base.join("opencode").join("themes"))
+        Some(opencode_kit::shiyou::server_config(|key| std::env::var_os(key))?.join("themes"))
     }
 
     fn parse_theme_file(path: &Path) -> Option<ThemeEntry> {

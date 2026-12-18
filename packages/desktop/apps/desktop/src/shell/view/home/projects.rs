@@ -89,10 +89,10 @@ pub(super) fn utility(p: &Pal, stacked: bool) -> El {
             .gap(4.0)
             .child(automations.w_full())
             .child(settings.w_full())
-            .child(help.w_full());
+            .children((!opencode_ui::shiyou::SHIYOU).then(|| help.w_full()));
     }
     // `[&>button]:w-auto`: each as wide as its icon and label.
-    row().w_full().gap(4.0).justify_between().child(automations).child(settings).child(help)
+    row().w_full().gap(4.0).justify_between().child(automations).child(settings).children((!opencode_ui::shiyou::SHIYOU).then_some(help))
 }
 
 /// `HomeProjectNavButton`: 28 tall, `px-1.5 gap-2`, the normal (16 pt) icon in icon-muted, the

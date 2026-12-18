@@ -130,6 +130,9 @@ pub fn console_replaced<H: SettingsHost + 'static>(p: &Pal, key: String, name: &
 pub(super) fn skills_link<H: SettingsHost + 'static>(p: &Pal, font: TextStyle) -> El {
     let words = t!("settings.extensions.addSkills");
     const URL: &str = "https://opencode.ai/docs/skills";
+    if opencode_ui::shiyou::SHIYOU {
+        return rune::el();
+    }
     text(words)
         .key("settings-extension-link")
         .font(font)

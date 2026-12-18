@@ -75,7 +75,7 @@ pub(crate) fn about_others() -> u32 {
 
 /// The contributors past the 16 credited, as GitHub's contributor list's last page says.
 pub(super) fn about_other_contributors(s: &App) -> u32 {
-    if !crate::headless() {
+    if !opencode_ui::shiyou::SHIYOU && !crate::headless() {
         ABOUT_ASKED.call_once(|| {
             let waker = (*s.waker).clone();
             rune::task::spawn("about-contributors", move || {

@@ -119,7 +119,7 @@ pub fn other_installs(p: &Product) -> Vec<String> {
 pub(super) fn in_opencode_family(name: &str) -> bool {
     name == STABLE_ID
         || name
-            .strip_prefix("ai.opencode.desktop.")
+            .strip_prefix("com.shiyou.desktop.")
             .is_some_and(|rest| !rest.is_empty())
         || name
             .strip_prefix(LEGACY_RUNE_ID)
@@ -163,10 +163,10 @@ pub fn registered_product_for_root(p: &Product, root: &Path) -> Option<Product> 
 
 fn legacy_rune_product(version: &str) -> Product {
     Product::from_build(
-        Some("OpenCode (Rune)"),
+        Some("shiyou (Rune)"),
         Some(LEGACY_RUNE_ID),
         Some("dev"),
-        Some("opencode-rune"),
+        Some("shiyou-rune"),
         version,
     )
 }

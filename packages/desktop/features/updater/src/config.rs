@@ -19,9 +19,9 @@ use crate::config_os::{linux_package_name, linux_wm_class};
 
 /// Channel bundle IDs eligible for macOS team updates (`packages/desktop/src/main/identity.ts`).
 pub const TEAM_BUNDLE_ID: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-    Some(ch) if matches!(ch.as_bytes(), b"stable") => "ai.opencode.desktop",
-    Some(ch) if matches!(ch.as_bytes(), b"beta") => "anomaly.opencode-rune.beta",
-    _ => "ai.opencode.desktop.dev",
+    Some(ch) if matches!(ch.as_bytes(), b"stable") => "com.shiyou.desktop",
+    Some(ch) if matches!(ch.as_bytes(), b"beta") => "com.shiyou.desktop.beta",
+    _ => "com.shiyou.desktop.dev",
 };
 
 const MAC_SIGNING_TEAM: &str = "5NZ4Q7NXJ4";
@@ -29,8 +29,8 @@ pub(crate) const LEGACY_ENV_PREFIX: &str = "OPENCODE_UPDATE";
 const HELPER_PREFIX: &str = "opencode-update-helper-";
 
 pub(crate) const GUI_EXE_NAMES: &[&str] = &[
-    "OpenCode",
-    "OpenCode Dev",
+    "shiyou",
+    "shiyou Dev",
     "opencode-desktop",
     "opencode-dev",
     "opencode-dev-local",
@@ -102,7 +102,9 @@ const INFO_PLIST_MAX_BYTES: u64 = 16 * 1024;
 /// True when `OPENCODE_DISABLE_AUTOUPDATE` is set to `1` or `true` (case-insensitive),
 /// matching `packages/cli/src/services/updater.ts`.
 pub(crate) fn env_autoupdate_disabled() -> bool {
-    env("OPENCODE_DISABLE_AUTOUPDATE").is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+    // shiyou: never. The feed serves official OpenCode releases, which would replace this app.
+    const SHIYOU: bool = true;
+    SHIYOU || env("OPENCODE_DISABLE_AUTOUPDATE").is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
 }
 
 #[cfg(unix)]

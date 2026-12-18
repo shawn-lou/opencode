@@ -74,7 +74,8 @@ impl Tip {
         match self {
             Tip::Browse => !installed.browse,
             Tip::Hex => !installed.touch && installed.hex == Some(false),
-            Tip::Mobile => !installed.touch && !cfg!(target_arch = "wasm32"),
+            // shiyou: never; it advertises OpenCode's phone app.
+            Tip::Mobile => false,
         }
     }
 }

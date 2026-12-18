@@ -615,6 +615,8 @@ fn match_scrubbed_home_path(
 fn is_allowlisted_home_subpath(subpath: &str) -> bool {
     const APP_IDS: &[&str] = &[
         "opencode",
+        "shiyou",
+        "com.shiyou.desktop",
         "rune-opencode",
         "opencode-rune",
         "co.anomaly.opencode",

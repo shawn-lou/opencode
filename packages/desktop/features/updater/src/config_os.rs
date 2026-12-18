@@ -211,10 +211,10 @@ pub(crate) fn linux_wm_class() -> &'static str {
         return id;
     }
     match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-        Some("stable") => "ai.opencode.desktop",
-        Some("dev") => "ai.opencode.desktop.dev",
-        Some("beta") => "opencode-rune",
-        _ => "ai.opencode.desktop.local",
+        Some("stable") => "com.shiyou.desktop",
+        Some("dev") => "com.shiyou.desktop.dev",
+        Some("beta") => "com.shiyou.desktop.beta",
+        _ => "com.shiyou.desktop.local",
     }
 }
 
@@ -252,10 +252,10 @@ pub(crate) fn build_linux_config(
         .with_forbidden_data_dirs(vec![
             ".opencode".to_owned(),
             "opencode".to_owned(),
-            "rune-opencode".to_owned(),
-            "rune-opencode.stable".to_owned(),
-            "rune-opencode.beta".to_owned(),
-            "rune-opencode.debug".to_owned(),
+            "shiyou".to_owned(),
+            "shiyou.stable".to_owned(),
+            "shiyou.beta".to_owned(),
+            "shiyou.debug".to_owned(),
         ])
         .with_allow_local_channel(debug_feed().is_some())
         .with_legacy_xdg_data_app_dir(format!("{pkg}-app"))

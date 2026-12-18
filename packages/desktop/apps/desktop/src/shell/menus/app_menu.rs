@@ -134,7 +134,10 @@ const MENUS: [(&str, opencode_i18n::Key, &[Row]); 6] = [
         None,
         it(opencode_i18n::key!("desktop.menu.closeWindow"), Act::CloseWindow, Keys::None),
     ]),
-    ("Help", opencode_i18n::key!("desktop.menu.help"), &[
+    // shiyou: no links to OpenCode's docs, Discord and issues, and no update check.
+    ("Help", opencode_i18n::key!("desktop.menu.help"), if opencode_ui::shiyou::SHIYOU { &[
+        it(opencode_i18n::key!("desktop.menu.exportLogs"), Act::ExportLogs, Keys::None),
+    ] } else { &[
         it(opencode_i18n::key!("desktop.menu.documentation"), Act::Open("https://opencode.ai/docs"), Keys::None),
         it(opencode_i18n::key!("desktop.menu.supportForum"), Act::Open("https://discord.com/invite/opencode"), Keys::None),
         it(opencode_i18n::key!("desktop.menu.exportLogs"), Act::ExportLogs, Keys::None),
@@ -142,7 +145,7 @@ const MENUS: [(&str, opencode_i18n::Key, &[Row]); 6] = [
         None,
         it(opencode_i18n::key!("desktop.menu.shareFeedback"), Act::Open(FEEDBACK_URL), Keys::None),
         it(opencode_i18n::key!("desktop.menu.reportBug"), Act::Open(BUG_URL), Keys::None),
-    ]),
+    ] }),
 ];
 
 /// The button at the titlebar row's start (`IconButton` ghost-muted, large) in its 36pt slot

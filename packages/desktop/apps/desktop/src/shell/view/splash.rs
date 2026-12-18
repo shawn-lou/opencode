@@ -36,25 +36,11 @@ const FADE_DURATION_SECS: f32 = 0.3;
 /// Animation tick cadence (~60 Hz, aligned with `crate::AMBIENT_FPS`).
 const DRAW_STEP_INTERVAL: Duration = Duration::from_millis(16);
 
-const WORDMARK_VIEW_W: f32 = 234.0;
-const WORDMARK_VIEW_H: f32 = 42.0;
+// shiyou: its logo's shapes and size, which keep the wordmark's proportions (`opencode_ui::shiyou`).
+use opencode_ui::shiyou::{OUTLINE as WORDMARK_PATHS, VIEW_H as WORDMARK_VIEW_H, VIEW_W as WORDMARK_VIEW_W};
 
-/// Exact 8-path `234×42` OpenCode wordmark outline (`packages/app/src/new-session/wordmark.tsx:16-67`),
-/// matching `features/egg/src/view.rs::logo_at`'s integer `78×14` pitch grid vertex-for-vertex so the
-/// splash outline and New Session wordmark overlap with zero sub-pixel shift.
-const WORDMARK_PATHS: [&str; 8] = [
-    "M18 12H6V30H18V12ZM24 36H0V6H24V36Z",
-    "M36 30H48V12H36V30ZM54 36H36V42H30V6H54V36Z",
-    "M84 24H66V30H84V36H60V6H84V24ZM66 18H78V12H66V18Z",
-    "M108 12H96V36H90V6H108V12ZM114 36H108V12H114V36Z",
-    "M144 12H126V30H144V36H120V6H144V12Z",
-    "M168 12H156V30H168V12ZM174 36H150V6H174V36Z",
-    "M198 12H186V30H198V12ZM204 36H180V6H198V0H204V36Z",
-    "M216 12V18H228V12H216ZM234 24H216V30H234V36H210V6H234V24Z",
-];
-
-fn wordmark_paths() -> &'static [Path; 8] {
-    static PARSED: OnceLock<[Path; 8]> = OnceLock::new();
+fn wordmark_paths() -> &'static [Path; WORDMARK_PATHS.len()] {
+    static PARSED: OnceLock<[Path; WORDMARK_PATHS.len()]> = OnceLock::new();
     PARSED.get_or_init(|| std::array::from_fn(|i| Path::from_svg(WORDMARK_PATHS[i])))
 }
 

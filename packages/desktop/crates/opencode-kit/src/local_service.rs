@@ -74,6 +74,19 @@ pub fn registration_filename(var: impl Fn(&str) -> Option<OsString>) -> &'static
 }
 
 /// The files to try, in order, from an environment lookup (see the module docs).
+///
+/// shiyou: only its own server's files, never ones an installed OpenCode wrote.
+#[cfg(not(target_arch = "wasm32"))]
+fn candidate_paths(var: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
+    let Some(root) = crate::shiyou::server_root(&var) else { return Vec::new() };
+    vec![
+        root.join("state").join("opencode").join(registration_filename(&var)),
+        root.join("config").join("opencode").join(SERVICE_FILE),
+    ]
+}
+
+/// The files to try, in order, from an environment lookup (see the module docs).
+#[cfg(target_arch = "wasm32")]
 fn candidate_paths(var: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
     let set = |k: &str| var(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     let home = rune_core::dirs::home_from(&var);

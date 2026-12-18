@@ -44,6 +44,9 @@ fn brand_wordmark(p: &Pal) -> El {
         (210., 6., 24., 6., false), (210., 12., 6., 24., false), (228., 12., 6., 12., false), (216., 18., 12., 6., false), (216., 30., 18., 6., false), (216., 24., 18., 6., true),
     ];
     let w = 160.0_f32;
+    if opencode_ui::shiyou::SHIYOU {
+        return row().w_full().justify_center().mb(16.0).child(opencode_ui::shiyou::wordmark(p, w * 2.0));
+    }
     let k = w / 234.0;
     let h = 42.0 * k;
     let stem: Color = p.text.alpha(if p.dark { 0.28 } else { 0.22 });

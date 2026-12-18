@@ -5,6 +5,7 @@
 //! a 560 pt column.
 
 pub mod notices;
+mod shiyou;
 
 use std::cell::Cell;
 
@@ -108,6 +109,9 @@ pub fn view<H: SettingsHost + 'static>(s: &H, p: &Pal) -> El {
         .color(p.muted)
         .link(Link::new(0..notices_words.len(), "notices").role("button").label(notices_words).hover(link_hover))
         .on_link(|s: &mut H, _: &str, tx: &mut Tx| open_notices(s, tx));
+    if opencode_ui::shiyou::SHIYOU {
+        return shiyou::page(p, version_button, notices);
+    }
     build_about_page::<H>(s, p, info.other_contributors, version_button, site, notices)
 }
 

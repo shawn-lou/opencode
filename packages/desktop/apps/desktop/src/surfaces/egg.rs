@@ -58,7 +58,8 @@ mod native {
                     crate::commands::order::EGG_PLAY,
                     |s, tx| run_play_command(s, tx),
                 )
-                .when(|s| can_play_command(s)),
+                // shiyou: its logo has no Easter egg; the game is drawn around OpenCode's letters.
+                .when(|s| !opencode_ui::shiyou::SHIYOU && can_play_command(s)),
             );
             builder.schedule(crate::tick::stage::INGEST_LOCAL, "egg.poll", |s, now, tx| {
                 poll(s, now, tx)

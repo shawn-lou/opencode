@@ -22,6 +22,10 @@ use crate::palette::Pal;
 /// Appends the native Updates fallback section when `updater` has not produced its live section,
 /// logging one deduplicated diagnostic line naming every gating state.
 pub(super) fn maybe_push(app: &App, p: &Pal, sections: &mut Vec<El>) {
+    // shiyou: no updater, so no section to stand in for.
+    if opencode_ui::shiyou::SHIYOU {
+        return;
+    }
     if crate::plugin_host::has_live_settings_section(app, "updater", "general") {
         return;
     }

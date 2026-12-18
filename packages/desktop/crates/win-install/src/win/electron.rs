@@ -1,4 +1,4 @@
-//! Migrate per-user Electron installs (`OpenCode` and `OpenCode Dev`) from
+//! Migrate per-user Electron installs (shiyou up to 2.2.8, and its Dev) from
 //! `packages/desktop/resources/windows/installer.nsh`.
 
 use std::{
@@ -31,15 +31,16 @@ pub(super) struct ChannelSpec {
 pub(super) const CHANNELS: &[ChannelSpec] = &[
     ChannelSpec {
         app_id: STABLE_ID,
-        exe: "OpenCode.exe",
-        uninstaller: "Uninstall OpenCode.exe",
-        guid: "d074f30d-5f88-5885-b075-be1348cc7676",
+        exe: "shiyou.exe",
+        uninstaller: "Uninstall shiyou.exe",
+        // electron-builder's: UUID v5 of the app id in its own namespace.
+        guid: "167df0b0-f28d-5a48-a57f-9c59c2d65078",
     },
     ChannelSpec {
         app_id: DEV_ID,
-        exe: "OpenCode Dev.exe",
-        uninstaller: "Uninstall OpenCode Dev.exe",
-        guid: "b82a3793-6cb8-5d2a-9ed8-4e6f2297ac4b",
+        exe: "shiyou Dev.exe",
+        uninstaller: "Uninstall shiyou Dev.exe",
+        guid: "a054b481-12c5-50bd-8166-e4fa6f18fc9a",
     },
 ];
 

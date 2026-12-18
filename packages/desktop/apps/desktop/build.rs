@@ -313,6 +313,10 @@ fn embed_js_plugins(
             continue;
         }
         let id = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        // shiyou: OpenCode's updater and its Go and Console usage stay out of the app.
+        if SHIYOU_EXCLUDED_PLUGINS.contains(&id.as_str()) {
+            continue;
+        }
         if wasm
             && (WASM_EXCLUDED_PLUGINS.contains(&id.as_str())
                 || (id == "microsoft-office" && !office))
@@ -377,6 +381,8 @@ fn embed_js_plugins(
             }
             non_locale_files.push((rel, path));
         }
+        // shiyou: the plugin's strings that name the app, over its own (`brand/generate-strings.ts`).
+        locales.extend(shiyou_plugin_strings(manifest_dir, &id, wasm));
         writeln!(hashes, "    ({id:?}, {:?}),", format!("{hash:016x}")).ok();
         // Its `locales/*.json` become one table (`plugin_host::catalogs`), read in place: a start parses
         // no JSON, and only the interface language's and English's strings are ever touched.
@@ -643,6 +649,36 @@ fn embed_js_plugins(
             }
         }
     }
+}
+
+/// shiyou: built-in plugins left out of the app: the updater installs official OpenCode releases over it, and usage shows
+/// OpenCode Go and Console budgets, services it turns off (`brand/README.md`).
+const SHIYOU_EXCLUDED_PLUGINS: &[&str] = &["updater", "usage"];
+
+/// shiyou: the strings of plugin `id` in shiyou's layer of the app's catalogs, where they are keyed `plugin.<id>.<key>`,
+/// as catalogs of the plugin's own by language. They come after the plugin's files, so they win (`catalog_table`).
+fn shiyou_plugin_strings(manifest_dir: &std::path::Path, id: &str, wasm: bool) -> Vec<(String, Vec<u8>)> {
+    let layer = manifest_dir.join("../../crates/opencode-i18n/locales/shiyou");
+    println!("cargo:rerun-if-changed={}", layer.display());
+    let prefix = format!("plugin.{id}.");
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(&layer).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(lang) = name.strip_suffix(".json").filter(|lang| !wasm || *lang == "en") else {
+            continue;
+        };
+        let strings: std::collections::BTreeMap<String, String> = std::fs::read(entry.path())
+            .ok()
+            .and_then(|raw| serde_json::from_slice(&raw).ok())
+            .unwrap_or_else(|| panic!("read shiyou's strings: {}", entry.path().display()));
+        let own: std::collections::BTreeMap<&str, &String> =
+            strings.iter().filter_map(|(key, text)| Some((key.strip_prefix(&prefix)?, text))).collect();
+        if !own.is_empty() {
+            out.push((lang.to_owned(), serde_json::to_vec(&own).expect("shiyou's strings as JSON")));
+        }
+    }
+    out.sort();
+    out
 }
 
 /// A plugin's catalogs (`locales/<lang>.json` over `locales/fill/<lang>.json`, flat objects of strings) as one table of

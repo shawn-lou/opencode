@@ -97,9 +97,9 @@ fn apply_service_overrides(env: &mut BTreeMap<String, String>, isolated: bool) {
     env.insert("OPENCODE_EXPERIMENTAL_FILEWATCHER".into(), "true".into());
     env.insert("OPENCODE_CLIENT".into(), "desktop".into());
 
-    if isolated && let Some(data) = crate::dirs::data() {
-        env.insert("XDG_STATE_HOME".into(), data.to_string_lossy().into_owned());
-    }
+    // shiyou: every build's server keeps its files in shiyou's own app data.
+    let _ = isolated;
+    super::shiyou::apply_env(env);
 
     apply_loopback_no_proxy(env);
 }

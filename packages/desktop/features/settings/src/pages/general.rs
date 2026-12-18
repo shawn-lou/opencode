@@ -296,6 +296,9 @@ fn help_feedback_link_face(p: &Pal) -> El {
 #[inline(never)]
 fn help_feedback_link<H: SettingsHost + 'static>(p: &Pal) -> El {
     const URL: &str = "https://opencode.ai/desktop-feedback";
+    if opencode_ui::shiyou::SHIYOU {
+        return rune::el();
+    }
     help_feedback_link_face(p).on_press(|s: &mut H, tx: &mut Tx| crate::open_external(s, URL, tx))
 }
 

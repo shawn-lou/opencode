@@ -78,7 +78,8 @@ pub use voice::{
 pub use wire::{DeltaKind, EventLocation, FlagsOutcome, Incoming, PartLifecycleKind, PreparedToolEvent, Request, StreamDelta, StreamPartLifecycle, StreamStep, StreamUsageUpdated, Ticket, TicketKind, Write};
 pub use worker::{SESSION_INDEX_LIMIT, SESSION_INDEX_PATH, connect, connect_with_idle};
 
-pub const DEFAULT_SERVER: &str = "http://127.0.0.1:4096";
+// shiyou: its own server's address, never `:4096`, where an `opencode serve` may listen.
+pub const DEFAULT_SERVER: &str = crate::shiyou::SERVER_URL;
 
 /// The server to use when no `--server` was passed: `OPENCODE_SERVER_URL` when set (a Mac that
 /// reaches another Mac's server through a tunnel sets it with `launchctl setenv`, so opening the

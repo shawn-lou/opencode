@@ -32,6 +32,7 @@ pub mod roll;
 pub mod scroller;
 pub mod secret_bar;
 pub mod sheet;
+pub mod shiyou;
 pub mod style;
 pub mod tab;
 pub mod terminal_font;

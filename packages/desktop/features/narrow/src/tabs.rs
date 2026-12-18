@@ -165,7 +165,7 @@ pub fn drawer<H: NarrowHost + 'static>(s: &H, p: &Pal) -> El {
                 .pt(8.0)
                 .child(el().key("rule").pin(Some(0.0), Some(0.0), Some(0.0), None).h(hairline).fill(p.border_muted))
                 .child(search)
-                .child(row().key("narrow-tabs-utility").w_full().gap(4.0).center_y().child(settings).child(help)),
+                .child(row().key("narrow-tabs-utility").w_full().gap(4.0).center_y().child(settings).children((!opencode_ui::shiyou::SHIYOU).then_some(help))),
         )
 }
 

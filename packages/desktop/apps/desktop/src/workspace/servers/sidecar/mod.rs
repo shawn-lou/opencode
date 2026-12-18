@@ -19,6 +19,7 @@ mod process;
 mod pty_handoff;
 mod service;
 mod shell_env;
+mod shiyou;
 mod staging;
 #[cfg(windows)]
 pub(crate) mod trampoline;
@@ -699,7 +700,9 @@ fn registration_file(reuse: bool, isolated: bool, env: Option<&BTreeMap<String, 
         }
         return service::state_dir_with(var).map(|d| d.join("opencode").join("service.json"));
     }
-    let state = if isolated { crate::dirs::data()? } else { service::state_dir_with(var)? };
+    // shiyou: the server's own state folder, which `shell_env` puts in `env` for every build.
+    let _ = isolated;
+    let state = service::state_dir_with(var)?;
     let name = opencode_kit::local_service::registration_filename(var);
     Some(state.join("opencode").join(name))
 }
@@ -743,13 +746,12 @@ fn ensure_service(mode: ConnectMode, policy: VersionPolicy, disposed: &AtomicBoo
     command.push("serve".into());
     command.push("--service".into());
     if isolated {
-        // 0x0c0c = 3084 (background-service.ts:67): fixed port prevents two isolated servers
-        // from booting against the same database.
         command.push("--hostname".into());
         command.push("0.0.0.0".into());
-        command.push("--port".into());
-        command.push(0x0c0c_u16.to_string());
     }
+    // shiyou: its own port in every build, never an installed OpenCode service's, and its own plugins.
+    command.extend(shiyou::port_args());
+    shiyou::install_plugins();
 
     let run = |req_version: Option<&str>| {
         service::ensure(

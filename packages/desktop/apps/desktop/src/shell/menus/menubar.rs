@@ -172,8 +172,9 @@ fn app(
     before_settings
         .into_iter()
         .map(|e| build_plugin_native_item(e, all_plugins))
+        // shiyou: no Install CLI. It writes `opencode` where an installed OpenCode's lives.
+        .chain((!opencode_ui::shiyou::SHIYOU).then(|| act_item(None, "App/InstallCli", t!("desktop.menu.installCli"), Act::InstallCli)))
         .chain([
-            act_item(None, "App/InstallCli", t!("desktop.menu.installCli"), Act::InstallCli),
             keyed(act_item(None, "App/Settings", t!("desktop.menu.settings"), Act::Settings), Bind::Settings).keys_first(),
             act_item(None, "App/ReloadWebview", t!("desktop.menu.reloadWebview"), Act::Reload),
             MenuItem::new(t!("desktop.menu.restart"), |_: &mut App, tx: &mut Tx| {
@@ -331,6 +332,10 @@ fn go() -> Vec<MenuItem<App>> {
 
 fn help() -> Vec<MenuItem<App>> {
     let m = Some("Help");
+    // shiyou: no links to OpenCode's docs, Discord and issues.
+    if opencode_ui::shiyou::SHIYOU {
+        return vec![act_item(m, "Help/ExportLogs", t!("desktop.menu.exportLogs"), Act::ExportLogs)];
+    }
     vec![
         act_item(m, "Help/Documentation", t!("desktop.menu.documentation"), Act::Open("https://opencode.ai/docs")),
         act_item(m, "Help/SupportForum", t!("desktop.menu.supportForum"), Act::Open("https://discord.com/invite/opencode")),

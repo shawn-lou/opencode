@@ -416,7 +416,8 @@ pub fn register_shell_commands(b: &mut KernelBuilder<App>) {
             crate::open_in::open_external(tx, "https://opencode.ai/desktop-feedback");
         })
         .describe(opencode_i18n::key!("rune.command.feedback.description"))
-        .slash("feedback"),
+        .slash("feedback")
+        .when(|_| !opencode_ui::shiyou::SHIYOU),
     );
     // Desktop's `logs.export` (`shell/commands/desktop.tsx`), beside the app menu's Export Logs….
     #[cfg(not(target_arch = "wasm32"))]

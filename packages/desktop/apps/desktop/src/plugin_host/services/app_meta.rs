@@ -509,9 +509,9 @@ fn load_all_local_options() -> BTreeMap<String, Value> {
     if let Some(cfg_dir) = std::env::var_os("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()) {
         dirs.push(PathBuf::from(cfg_dir));
     }
-    let home = crate::dirs::home();
-    if !home.is_empty() {
-        dirs.push(PathBuf::from(&home).join(".config").join("opencode"));
+    // shiyou: its own server's config, never an installed OpenCode's.
+    if let Some(config) = opencode_kit::shiyou::server_config(|key| std::env::var_os(key)) {
+        dirs.push(config);
     }
     if let Some(cfg) = crate::dirs::config() {
         dirs.push(cfg);

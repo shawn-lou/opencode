@@ -257,14 +257,15 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
     let more = t!("common.learnMore");
     let theme_text = format!("{desc} {more}");
     let more_start = desc.len() + 1;
-    let theme_about = text(theme_text)
+    // shiyou: no link to OpenCode's theme docs.
+    let theme_about = if opencode_ui::shiyou::SHIYOU { text(desc).font(BODY).color(p.muted).wrap() } else { text(theme_text)
         .key("settings-theme-docs")
         .font(BODY)
         .color(p.muted)
         .wrap()
         .spans(vec![Span::new(more_start, more_start + more.len()).color(p.accent)])
         .link(Link::new(more_start..more_start + more.len(), "https://opencode.ai/docs/themes").role("link").label(more).hover(LinkPaint::new().color(p.accent_hover)))
-        .on_link(|s: &mut H, url: &str, tx: &mut Tx| crate::open_external(s, url, tx));
+        .on_link(|s: &mut H, url: &str, tx: &mut Tx| crate::open_external(s, url, tx)) };
     let current_zoom = s.zoom_level();
     let zoom_pct = st.zoom_percent(current_zoom);
     let mut levels: Vec<(String, String)> = ZOOM_LEVELS
@@ -277,7 +278,7 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
     }
     let (current_theme, current_theme_name) = themes
         .get(opencode_ui::themes::index(&st.theme))
-        .map_or((opencode_ui::themes::DEFAULT, "OpenCode"), |t| (t.id.as_str(), t.name.as_str()));
+        .map_or((opencode_ui::themes::DEFAULT, "shiyou"), |t| (t.id.as_str(), t.name.as_str()));
     let face = |family: Family| {
         let mut t = TextStyle::new(13.0, 440.0).lh(16.0).tracking(-0.04);
         t.family = family;
