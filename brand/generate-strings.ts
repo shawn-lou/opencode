@@ -71,9 +71,7 @@ type Catalog = Record<string, string>
 const read = async (file: string): Promise<Catalog> =>
   (await Bun.file(file).exists()) ? await Bun.file(file).json() : {}
 
-const patterns = KEYS.map(
-  (key) => new RegExp(`^${key.replace(/[.]/g, "\\.").replace("*", ".*")}$`),
-)
+const patterns = KEYS.map((key) => new RegExp(`^${key.replace(/[.]/g, "\\.").replace("*", ".*")}$`))
 
 const ours = (key: string) => !KEEP.has(key) && patterns.some((pattern) => pattern.test(key))
 
