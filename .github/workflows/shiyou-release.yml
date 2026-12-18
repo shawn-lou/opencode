@@ -113,9 +113,10 @@ jobs:
           bun-version: 1.4.4
       - name: Fetch models catalog
         run: bun packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
+      # Without OpenCode's web app, which is a WebAssembly build of the desktop: the server has no page for a browser.
       - name: Build
         working-directory: packages/cli
-        run: bun run build && rm -rf dist/.bun
+        run: bun run build --skip-web-ui && rm -rf dist/.bun
         env:
           OPENCODE_TARGET: ${{ matrix.target }}
           BUN_COMPILE_RELEASE: bun-v1.4.4
@@ -129,6 +130,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Builds the Rust app (packages/desktop) around that CLI. The first build compiles every crate and Ghostty's terminal.
   desktop:
     needs: [plan, build-cli]
     strategy:
@@ -139,18 +141,15 @@ jobs:
             cli: darwin-arm64
             dir: cli-darwin-arm64
             host: macos-26
-            install: --os=darwin --cpu=arm64
           - target: windows-x64
             cli: windows-x64-baseline
             dir: cli-windows-x64-baseline
             host: windows-2025
-            install: ""
     runs-on: ${{ matrix.host }}
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
-      OPENCODE_VERSION: ${{ needs.plan.outputs.version }}
-      OPENCODE_CHANNEL: latest
-      OPENCODE_TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      CARGO_INCREMENTAL: "0"
     steps:
       - name: Check out
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -161,35 +160,26 @@ jobs:
         with:
           name: shiyou-cli-${{ matrix.cli }}
           path: packages/cli/dist/${{ matrix.dir }}
-      - name: Set up Bun
-        uses: ./.github/actions/setup-bun
-        with:
-          install-flags: ${{ matrix.install }}
-      - name: Build
+      - name: Install Rust toolchain
         working-directory: packages/desktop
-        run: bun run build
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
-      # macOS: the unsigned .app as a tarball. Windows: the unpacked app.
-      - name: Pack
-        working-directory: packages/desktop
-        timeout-minutes: 60
-        run: bun run pack
-      - name: Package DMG
+        run: rustup toolchain install
+      - name: Build and package DMG
         if: runner.os == 'macOS'
         run: |
-          bash .github/shiyou/package-macos.sh dist/desktop/opencode-desktop-mac-arm64.app.tar \
-            "dist/shiyou/shiyou-$OPENCODE_VERSION-mac-arm64.dmg"
-      # The second pack wraps the app in the NSIS installer; it clears dist/desktop first, so the app moves out.
-      - name: Package installer
+          # An artifact download drops the executable bit.
+          chmod +x packages/cli/dist/cli-darwin-arm64/bin/opencode
+          bash .github/shiyou/package-macos.sh "$VERSION" packages/cli/dist/cli-darwin-arm64/bin/opencode \
+            "dist/shiyou/shiyou-$VERSION-mac-arm64.dmg"
+      - name: Stamp version
         if: runner.os == 'Windows'
-        timeout-minutes: 30
+        run: packages/desktop/apps/desktop/scripts/set-crate-version.sh packages/desktop "$VERSION"
+      - name: Build and package installer
+        if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          mv dist/desktop/app dist/shiyou-app
-          app=$(node -p "require('path').resolve('dist/shiyou-app')")
-          (cd packages/desktop && OPENCODE_DESKTOP_APP="$app" bun run pack)
-          mkdir -p dist/shiyou
-          cp dist/desktop/opencode-desktop-win-x64.exe "dist/shiyou/shiyou-$OPENCODE_VERSION-windows-x64-setup.exe"
+          .github/shiyou/package-windows.ps1 -Version $env:VERSION `
+            -Cli packages/cli/dist/cli-windows-x64-baseline/bin/opencode.exe `
+            -Out "dist/shiyou/shiyou-$env:VERSION-windows-x64-setup.exe"
       - name: Upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

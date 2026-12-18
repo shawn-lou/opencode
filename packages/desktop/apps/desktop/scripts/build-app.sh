@@ -62,38 +62,40 @@ ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 # channels keep Electron's CFBundleExecutable ("OpenCode" / "OpenCode Dev") and ship a minimal
 # Squirrel.framework ShipIt relaunch shim for the one-time Electron -> Rune cutover.
 case "$OPENCODE_RUNE_BUILD_CHANNEL" in
+  # shiyou: its own names and ids on every channel (crates/win-install/src/product.rs), and no Squirrel bridge or
+  # trampoline: those serve OpenCode's updater, which shiyou leaves out.
   stable)
-    PRODUCT_NAME=OpenCode
-    DEFAULT_EXE_NAME=OpenCode
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop
-    DEFAULT_URL_SCHEME=opencode
+    PRODUCT_NAME=shiyou
+    DEFAULT_EXE_NAME=shiyou
+    DEFAULT_BUNDLE_ID=com.shiyou.desktop
+    DEFAULT_URL_SCHEME=shiyou
     ICON_DIR=$ROOT/apps/desktop/assets/icon-prod
-    DEFAULT_SQUIRREL_BRIDGE=1
+    DEFAULT_SQUIRREL_BRIDGE=0
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
     ;;
   dev)
-    PRODUCT_NAME="OpenCode Dev"
-    DEFAULT_EXE_NAME="OpenCode Dev"
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop.dev
-    DEFAULT_URL_SCHEME=opencode
+    PRODUCT_NAME="shiyou Dev"
+    DEFAULT_EXE_NAME="shiyou Dev"
+    DEFAULT_BUNDLE_ID=com.shiyou.desktop.dev
+    DEFAULT_URL_SCHEME=shiyou
     ICON_DIR=$ROOT/apps/desktop/assets/icon-dev
-    DEFAULT_SQUIRREL_BRIDGE=1
-    DEFAULT_LEGACY_MACOS_TRAMPOLINE=1
+    DEFAULT_SQUIRREL_BRIDGE=0
+    DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
     ;;
   beta)
-    PRODUCT_NAME="OpenCode (Rune) Beta"
-    DEFAULT_EXE_NAME=opencode-desktop
-    DEFAULT_BUNDLE_ID=anomaly.opencode-rune.beta
-    DEFAULT_URL_SCHEME=opencode-rune-beta
+    PRODUCT_NAME="shiyou Beta"
+    DEFAULT_EXE_NAME="shiyou Beta"
+    DEFAULT_BUNDLE_ID=com.shiyou.desktop.beta
+    DEFAULT_URL_SCHEME=shiyou-beta
     ICON_DIR=$ROOT/apps/desktop/assets
     DEFAULT_SQUIRREL_BRIDGE=0
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
     ;;
   *)
-    PRODUCT_NAME="OpenCode Dev"
+    PRODUCT_NAME="shiyou Dev"
     DEFAULT_EXE_NAME=opencode-desktop
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop.local
-    DEFAULT_URL_SCHEME=opencode-local
+    DEFAULT_BUNDLE_ID=com.shiyou.desktop.local
+    DEFAULT_URL_SCHEME=shiyou-local
     ICON_DIR=$ROOT/apps/desktop/assets/icon-dev
     DEFAULT_SQUIRREL_BRIDGE=0
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
@@ -727,7 +729,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSMicrophoneUsageDescription</key><string>$ESC_PRODUCT uses the microphone when you dictate prompts or join voice sessions.</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
-  <key>NSHumanReadableCopyright</key><string>Copyright © $(date +%Y) OpenCode</string>
+  <key>NSHumanReadableCopyright</key><string>shiyou, based on OpenCode. Copyright © 2025 opencode (MIT License)</string>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
   <key>NSDesktopFolderUsageDescription</key><string>$ESC_PRODUCT uses files on your Desktop for projects you open and commands you run there.</string>
   <key>NSDocumentsFolderUsageDescription</key><string>$ESC_PRODUCT uses files in your Documents folder for projects you open and commands you run there.</string>
