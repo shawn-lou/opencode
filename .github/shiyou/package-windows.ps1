@@ -1,0 +1,45 @@
+# shiyou: package-windows.ps1 -Version <version> -Cli <opencode.exe> -Out <setup.exe>: builds shiyou for Windows x64
+# with this fork's CLI in it and wraps it in OpenCode's own per-user setup, unsigned. Stamp the version first, from Git
+# Bash: packages/desktop/apps/desktop/scripts/set-crate-version.sh packages/desktop <version>. (In PowerShell `bash` can
+# be WSL's.) -Profile release-thin links in the memory a hosted runner has.
+param(
+    [Parameter(Mandatory)] [string] $Version,
+    [Parameter(Mandatory)] [string] $Cli,
+    [Parameter(Mandatory)] [string] $Out,
+    [ValidateSet('release', 'release-thin')] [string] $Profile = 'release-thin'
+)
+$ErrorActionPreference = 'Stop'
+
+$root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$desktop = Join-Path $root 'packages/desktop'
+$work = Join-Path ([IO.Path]::GetTempPath()) ("shiyou-" + [guid]::NewGuid().ToString('N'))
+$Cli = (Resolve-Path $Cli).Path
+New-Item -ItemType Directory -Force $work, (Split-Path -Parent $Out) | Out-Null
+
+# The desktop starts the CLI beside it, so it must be this fork's: OpenCode's would not hand the user's folders back
+# to terminals (see brand/README.md).
+$reported = (& $Cli --version | Out-String).Trim()
+if ($reported -ne "opencode v$Version") { throw "$Cli reports '$reported', expected 'opencode v$Version'" }
+
+$env:OPENCODE_RUNE_VERSION = $Version
+$env:OPENCODE_RUNE_BUILD_CHANNEL = 'stable'
+$env:OPENCODE_RUNE_BUNDLE_CLI = '0'
+
+$package = Join-Path $desktop 'apps/installer/scripts/package.ps1'
+Push-Location $desktop
+try {
+    & $package -Out $work -Arch x64 -Profile $Profile -StageOnly
+    $stage = Join-Path $work 'stage'
+    Copy-Item $Cli (Join-Path $stage 'opencode-cli.exe')
+    [IO.File]::WriteAllText((Join-Path $stage 'opencode-cli.version'), "$Version`n")
+
+    # The archive package.ps1 makes when it bundles a CLI itself, which the setup embeds.
+    $archive = Join-Path $work "shiyou-$Version-windows-x64.tar.zst"
+    $entries = @(Get-ChildItem -LiteralPath $stage | Sort-Object Name | ForEach-Object Name)
+    & "$env:SystemRoot\System32\tar.exe" --format paxr --zstd --options 'zstd:compression-level=19,zstd:threads=0' -cf $archive -C $stage -- @entries
+    if ($LASTEXITCODE -ne 0) { throw "creating $archive failed" }
+    & $package -Out $work -Arch x64 -Profile $Profile -Payload $archive
+} finally {
+    Pop-Location
+}
+Copy-Item (Join-Path $work "OpenCode-Rune-$Version-windows-x64-setup.exe") $Out -Force

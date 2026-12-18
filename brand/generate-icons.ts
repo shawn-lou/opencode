@@ -1,23 +1,22 @@
 #!/usr/bin/env bun
 /**
- * Regenerates the shiyou desktop icons from brand/shiyou.svg: every root-level PNG, icon.icns, icon.ico and dock.png
- * in packages/desktop/icons/{prod,beta,dev}, the production Icon Composer artwork, and the notification icon.
+ * Regenerates shiyou's app icons from brand/shiyou.svg, in place of OpenCode's in packages/desktop/apps/desktop/assets:
+ * `icon-prod` (the release), `icon-dev` (dev and local builds), and `icon` with the root `icon.icns` and `icon.ico`
+ * (beta). Every PNG keeps its name and size.
  *
  *   bun brand/generate-icons.ts
  *
- * The mark (the left part of the artwork, without 识油) is drawn by Chromium through the Playwright that
- * packages/app already depends on, at each size, on a light tile tinted per channel. Run `bunx playwright install
- * chromium` once if Playwright has no browser yet, or set CHROMIUM_PATH to a Chromium executable.
+ * The mark (the left part of the artwork, without 识油) is drawn by Chrome at each size, on a light tile tinted per
+ * channel. Set CHROMIUM_PATH to another Chromium executable.
  */
-import { createRequire } from "node:module"
+import { $, Glob } from "bun"
+import { mkdtemp, rm } from "node:fs/promises"
+import os from "node:os"
 import path from "node:path"
-import { readdir } from "node:fs/promises"
 
 const root = path.resolve(import.meta.dir, "..")
-const icons = path.join(root, "packages/desktop/icons")
-const { chromium } = createRequire(path.join(root, "packages/app/package.json"))(
-  "@playwright/test",
-) as typeof import("@playwright/test")
+const assets = path.join(root, "packages/desktop/apps/desktop/assets")
+const chromium = process.env.CHROMIUM_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 // The mark's group in the artwork, and its box in that group's coordinates.
 const artwork = await Bun.file(path.join(import.meta.dir, "shiyou.svg")).text()
@@ -57,17 +56,22 @@ function icon(channel: Channel, shape: Tile) {
 </svg>`
 }
 
-// CHROMIUM_PATH points at a Chromium build when Playwright has none of its own.
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
-const page = await browser.newPage()
+const work = await mkdtemp(path.join(os.tmpdir(), "shiyou-icons-"))
 
+/** The 1024-point drawing as a PNG `size` pixels wide. */
 async function render(svg: string, size: number) {
-  await page.setViewportSize({ width: size, height: size })
-  await page.setContent(
+  const page = path.join(work, "icon.html")
+  const shot = path.join(work, "icon.png")
+  await Bun.write(
+    page,
     `<html><body style="margin:0;background:transparent">${svg.replace('width="1024" height="1024"', `width="${size}" height="${size}"`)}</body></html>`,
   )
+  await $`${chromium} --headless --disable-gpu --hide-scrollbars --no-first-run --user-data-dir=${path.join(work, "profile")} --default-background-color=00000000 --window-size=${size},${size} --force-device-scale-factor=1 --screenshot=${shot} file://${page}`.quiet()
+  const png = Buffer.from(await Bun.file(shot).arrayBuffer())
 
-  return Buffer.from(await page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } }))
+  if (pngSize(png) !== size) throw new Error(`Chrome drew ${pngSize(png)} pixels instead of ${size}`)
+
+  return png
 }
 
 const pngSize = (png: Buffer) => png.readUInt32BE(16)
@@ -106,52 +110,59 @@ function ico(pngs: Buffer[]) {
   return Buffer.concat([head, ...pngs])
 }
 
+// Where each channel's icons live: the folder of its PNGs, and the one of its icon.icns and icon.ico.
+const folders: Record<Channel, { pngs: string; bundles: string }> = {
+  prod: { pngs: "icon-prod", bundles: "icon-prod" },
+  dev: { pngs: "icon-dev", bundles: "icon-dev" },
+  beta: { pngs: "icon", bundles: "." },
+}
+
 for (const channel of Object.keys(tiles) as Channel[]) {
-  const dir = path.join(icons, channel)
+  const pngs = path.join(assets, folders[channel].pngs)
+  const bundles = path.join(assets, folders[channel].bundles)
   const rounded = icon(channel, "rounded")
   const macos = icon(channel, "macos")
+  const drawn = new Map<string, Buffer>()
 
-  // Root-level PNGs keep their names and sizes.
-  for (const name of (await readdir(dir)).filter((name) => name.endsWith(".png") && name !== "dock.png")) {
-    const size = pngSize(Buffer.from(await Bun.file(path.join(dir, name)).arrayBuffer()))
-    await Bun.write(path.join(dir, name), await render(rounded, size))
+  const draw = async (svg: string, size: number) => {
+    const key = `${svg === macos}:${size}`
+    const png = drawn.get(key) ?? (await render(svg, size))
+    drawn.set(key, png)
+
+    return png
   }
 
-  // Renders share the one page, so they run one after another.
-  const mac: Record<number, Buffer> = {}
-  for (const size of [16, 32, 64, 128, 256, 512, 1024]) mac[size] = await render(macos, size)
+  for (const name of ["*.png", "linux/*.png"].flatMap((pattern) => [...new Glob(pattern).scanSync(pngs)])) {
+    const file = path.join(pngs, name)
+    const size = pngSize(Buffer.from(await Bun.file(file).arrayBuffer()))
+    await Bun.write(file, await draw(rounded, size))
+  }
+
   await Bun.write(
-    path.join(dir, "icon.icns"),
+    path.join(bundles, "icon.icns"),
     icns([
-      ["icp4", mac[16]],
-      ["icp5", mac[32]],
-      ["ic11", mac[32]],
-      ["ic12", mac[64]],
-      ["ic07", mac[128]],
-      ["ic13", mac[256]],
-      ["ic08", mac[256]],
-      ["ic14", mac[512]],
-      ["ic09", mac[512]],
-      ["ic10", mac[1024]],
+      ["icp4", await draw(macos, 16)],
+      ["icp5", await draw(macos, 32)],
+      ["ic11", await draw(macos, 32)],
+      ["ic12", await draw(macos, 64)],
+      ["ic07", await draw(macos, 128)],
+      ["ic13", await draw(macos, 256)],
+      ["ic08", await draw(macos, 256)],
+      ["ic14", await draw(macos, 512)],
+      ["ic09", await draw(macos, 512)],
+      ["ic10", await draw(macos, 1024)],
     ]),
   )
-  // The unpackaged dev app's Dock icon matches the packaged inset (see packages/desktop/icons/README.md).
-  await Bun.write(path.join(dir, "dock.png"), mac[256])
 
   const win: Buffer[] = []
-  for (const size of [32, 16, 24, 48, 64, 256]) win.push(await render(rounded, size))
-  await Bun.write(path.join(dir, "icon.ico"), ico(win))
+  for (const size of [32, 16, 24, 48, 64, 256]) win.push(await draw(rounded, size))
+  await Bun.write(path.join(bundles, "icon.ico"), ico(win))
 
   // macOS 26 masks the Icon Composer artwork itself, so it is a full square.
-  const composer = path.join(dir, "icon.icon/Assets/icon.png")
+  const composer = path.join(pngs, "icon.icon/Assets/icon.png")
   if (await Bun.file(composer).exists()) await Bun.write(composer, await render(icon(channel, "square"), 1024))
 
   console.log(`Generated ${channel} icons`)
 }
 
-await Bun.write(
-  path.join(root, "packages/desktop/src/renderer/platform/notification-icon.png"),
-  await render(icon("prod", "rounded"), 96),
-)
-
-await browser.close()
+await rm(work, { recursive: true, force: true })

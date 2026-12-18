@@ -1,18 +1,32 @@
 #!/usr/bin/env bash
-# shiyou: package-macos.sh <app tarball> <dmg>: ad-hoc signs the unsigned .app that `bun run pack` tars up and wraps
-# it in a drag-to-Applications DMG. Apple Silicon only runs signed code, and without an Apple Developer ID the app
-# gets an ad-hoc signature instead (not notarized). No hardened runtime, so it needs no entitlements.
+# shiyou: package-macos.sh <version> <cli> <dmg>: builds shiyou.app for Apple Silicon with this fork's CLI in it, ad-hoc
+# signs it and wraps it in a drag-to-Applications DMG. Apple Silicon only runs signed code, and without an Apple
+# Developer ID the app gets an ad-hoc signature instead (not notarized). No hardened runtime, so it needs no
+# entitlements. It stamps the version into packages/desktop's Cargo.toml and Cargo.lock: restore them after a local run.
+#
+# PROFILE picks the Cargo profile. `release-thin` links in the memory a hosted runner has; `release`, OpenCode's own
+# choice, needs about 10 GB for one rustc.
 set -euo pipefail
 
-tarball=$1
-dmg=$2
+version=$1
+cli=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+dmg=$3
+root=$(cd "$(dirname "$0")/../.." && pwd)
+desktop=$root/packages/desktop
 work=$(mktemp -d)
-tar -xf "$tarball" -C "$work"
-app=$(find "$work" -mindepth 1 -maxdepth 1 -name '*.app' -type d)
-if [ -z "$app" ] || [ "$(printf '%s\n' "$app" | wc -l | tr -d ' ')" != 1 ]; then
-  echo "::error::Expected exactly one .app bundle in $tarball" >&2
-  exit 1
-fi
+
+# The desktop starts the CLI beside it, so it must be this fork's: OpenCode's would not hand the user's folders back
+# to terminals (see brand/README.md).
+[ "$("$cli" --version)" = "opencode v$version" ] || { echo "::error::$cli is not version $version" >&2; exit 1; }
+
+export OPENCODE_RUNE_VERSION=$version OPENCODE_RUNE_BUILD_CHANNEL=stable
+export OPENCODE_RUNE_PROFILE=${PROFILE:-release-thin} OPENCODE_RUNE_BUNDLE_CLI=0
+"$desktop/apps/desktop/scripts/set-crate-version.sh" "$desktop" "$version"
+"$desktop/apps/desktop/scripts/build-app.sh" "$work"
+app=$work/shiyou.app
+[ -d "$app" ] || { echo "::error::build-app.sh made no shiyou.app" >&2; exit 1; }
+install -m 0755 "$cli" "$app/Contents/Resources/opencode-cli"
+printf '%s\n' "$version" > "$app/Contents/Resources/opencode-cli.version"
 
 # Every nested Mach-O file and bundle, deepest first, then the app itself, like .github/release/sign-desktop-macos.sh.
 list=$(mktemp)

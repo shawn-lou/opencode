@@ -22,8 +22,8 @@ To add a rule, add one line under its group. Mark a rule that is still being dec
 ## Type
 
 - Set every font size from the `--fs-*` tokens. Nothing is smaller than 12px, and on phones nothing that carries meaning is smaller than 14px. → [Type scale](/dev/components#type-scale)
-- Use OpenTUI Mono (`--font-mono`), Anomaly's own font, for nav, labels, titles and code, and Inter (`--font-sans`) for body and reading text. → [Fonts](/dev/components#fonts)
-- Serve only fonts we own or that are openly licensed (OpenTUI Mono, the OpenCode font, Inter), never a commercial face. `test/fonts.test.ts` enforces it.
+- Use OpenMono (`--font-mono`), Anomaly's own font, for nav, labels, titles and code, and Inter (`--font-sans`) for body and reading text. → [Fonts](/dev/components#fonts)
+- Serve only fonts we own or that are openly licensed (OpenMono, the OpenCode font, Inter), never a commercial face. `test/fonts.test.ts` enforces it.
 - Step text once, at 960px. Only page titles (`--fs-h1`) and display titles are fluid. → [Type scale](/dev/components#type-scale)
 - Set inputs with `--fs-input`, 16px on touch, so iOS doesn't zoom.
 - Give section titles `--title-size` with the `--title-stroke` faux medium; the current nav item gets the same stroke.
@@ -115,7 +115,7 @@ Motion decisions follow Emil Kowalski's skills ([emilkowalski/skills](https://gi
 - Show real product footage and screenshots only.
 - Ship no placeholders; hide a media slot until its real content exists, as on the changelog. → [Timeline](/dev/components#changelog-timeline)
 - Put heavy media (video, audio, zip, glb, wasm, anything over 256KB) on the CDN, not in git; SVGs, favicons, Open Graph images and small posters stay in git.
-- Give every video a poster; card videos rest on a still and play on hover. → [Product carousel](/dev/components#carousel)
+- Give every video a poster; card videos rest on a short loop, started from its still once the page has loaded, and play the demo on hover. → [Product carousel](/dev/components#carousel)
 - Caption videos that have speech.
 
 ## Accessibility

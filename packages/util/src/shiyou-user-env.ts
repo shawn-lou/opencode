@@ -6,12 +6,24 @@
  *
  * Values are emptied, never deleted: terminals start from the process's native environment, which deleting from
  * `process.env` does not reach under Bun, and the XDG spec reads an empty value as unset.
- * Keep in sync with packages/desktop/src/main/service/shiyou-server.ts.
+ * Keep in sync with packages/desktop/apps/desktop/src/workspace/servers/sidecar/shiyou.rs.
  */
 
 const USER_XDG = "SHIYOU_USER_XDG"
 
 const KEYS = ["XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"] as const
+
+// What the hand-back replaced, for a command that starts shiyou's server itself.
+const launched: Record<string, string> = {}
+
+/**
+ * shiyou: the folders this process was started with, for the environment of a server it starts (`opencode service
+ * start`, which the Pairing page runs). Without them that server would open the user's own OpenCode folders. Empty when
+ * the shiyou desktop didn't start this process.
+ */
+export function shiyouServerEnv(): Readonly<Record<string, string>> {
+  return launched
+}
 
 export function restoreUserXdg(env: Record<string, string | undefined> = process.env) {
   const saved = env[USER_XDG]
@@ -22,6 +34,11 @@ export function restoreUserXdg(env: Record<string, string | undefined> = process
 
   // Unreadable values keep shiyou's folders: a terminal then misses the user's folders, but nothing reaches OpenCode's.
   if (values === undefined) return
+
+  if (env === process.env) {
+    launched[USER_XDG] = saved
+    for (const key of KEYS) launched[key] = env[key] ?? ""
+  }
 
   for (const key of KEYS) {
     const value = values.get(key)
@@ -41,6 +58,12 @@ function parse(text: string) {
 }
 
 const USER_CONFIG = "SHIYOU_USER_CONFIG"
+const SERVER_PORT = "SHIYOU_SERVER_PORT"
+
+/** shiyou: the port the desktop gives its own server, or undefined outside shiyou. */
+export function shiyouServerPort(env: Record<string, string | undefined> = process.env) {
+  return Number(env[SERVER_PORT]) || undefined
+}
 
 /**
  * shiyou: the desktop also points OPENCODE_CONFIG at the providers file its Model providers settings page writes, and
@@ -51,6 +74,7 @@ const USER_CONFIG = "SHIYOU_USER_CONFIG"
 export function restoreUserConfig(env: Record<string, string | undefined> = process.env) {
   const saved = env[USER_CONFIG]
 
+  if (env[SERVER_PORT]) env[SERVER_PORT] = ""
   if (!saved) return
   env[USER_CONFIG] = ""
   const value = (() => {

@@ -6,129 +6,151 @@ MIT licensed; the root `LICENSE` stays as it is, and the client's About page sho
 The rebrand is kept small and in a few places so upstream syncs stay easy. Fork-only code is marked with a `shiyou:`
 comment wherever it touches an upstream file.
 
+OpenCode's desktop is the Rust app in `packages/desktop` since v2.6. shiyou adds to it in four ways, the first ones
+preferred:
+
+1. **Server plugins**, `packages/shiyou`: what the server has to do differently.
+2. **A desktop plugin**, `packages/desktop/plugins/shiyou`: shiyou's own Settings pages, in plain CommonJS.
+3. **A string layer**, `packages/desktop/crates/opencode-i18n/locales/shiyou`: the app's name in its texts.
+4. **Edits in OpenCode's Rust files**, as `if SHIYOU` (`opencode_ui::shiyou::SHIYOU`) or a `shiyou:` comment, with
+   OpenCode's code left beside them where that is possible. `git grep -l shiyou packages/desktop` lists them.
+
 ## Artwork
 
 - `brand/shiyou.svg` is the source drawing: the mark and the 识油 wordmark.
-- `packages/ui/src/components/brand.tsx` draws it in the client. `@opencode/ui/logo` (`Mark`, `Splash`, `Logo`) and
-  `@opencode/ui/wordmark` re-export it, so every OpenCode logo in the client shows shiyou.
-- `bun brand/generate-icons.ts` regenerates the desktop app icons (`packages/desktop/icons/{prod,beta,dev}`) and the
-  notification icon from `brand/shiyou.svg`. After a new drawing, replace the SVG, update the paths in `brand.tsx`, and
-  run the script.
+- `packages/desktop/crates/opencode-ui/src/shiyou.rs` draws it in the app, wherever OpenCode's wordmark stood.
+- `bun brand/generate-icons.ts` regenerates the app icons in `packages/desktop/apps/desktop/assets` from
+  `brand/shiyou.svg`. It needs Google Chrome (or `CHROMIUM_PATH`). After a new drawing, replace
+  the SVG, update the paths in `shiyou.rs`, and run the script.
 
 ## Name and copy
 
-- `packages/app/src/brand/name.ts` holds the name.
-- `packages/app/src/brand/i18n.ts` lists the translation keys whose "OpenCode" means the client and renames them in
-  every locale. Copy about the OpenCode server and CLI, the OpenCode Go, Console and Zen services, and the trademark
-  keeps the OpenCode name.
-- Window titles, the Windows menu heading and the default theme's label use the name directly.
+- `bun brand/generate-strings.ts` writes the string layer. Its `KEYS` are the strings whose "OpenCode" means the
+  desktop app; it renames them in every language, for the app and its built-in plugins. Copy about the OpenCode server
+  and CLI, the OpenCode Go, Console and Zen services, and the trademark keeps the OpenCode name. Run it after an
+  upstream sync: a test in `packages/shiyou` fails while the layer is out of date, and the script lists the strings that
+  still say OpenCode.
+- Window titles, menus and the default theme's label use the name directly.
 
-## Removed from the client
+## Removed from the app
 
-- Links to opencode.ai, the OpenCode docs, Discord and GitHub: the Help menu items, the Help button, the error page's
-  report link, the "Add skills" and theme "Learn more" links, and the About page's website and contributor links.
-- The updater plugin, which installs official OpenCode releases from opencode.ai.
-- The Install CLI menu item, which writes `~/.opencode/bin/opencode`, where an installed OpenCode CLI lives.
+- Links to opencode.ai, the OpenCode docs, Discord and GitHub, the feedback form, and tips about OpenCode's services.
+  The About page is shiyou's own (`features/settings/src/pages/about/shiyou.rs`).
+- The updater, which installs official OpenCode releases over the app, and the usage plugin, which shows OpenCode Go and
+  Console budgets (`EXCLUDED_PLUGINS`; `apps/desktop/build.rs` leaves them out of a packaged build).
+- The browser app: the CLI is built with `--skip-web-ui`, so shiyou's server has no page to open in a browser.
 
 ## OpenCode's own services are off
 
 shiyou turns off OpenCode's own sign-in and models: the OpenCode Console and OpenCode Go sign-ins, OpenCode Zen with
-its free models ("OpenCode Free"), and the providers a Console workspace adds. Their code stays in place, so upstream
-syncs stay easy.
+its free models ("OpenCode Free"), and the providers a Console workspace adds. Their code stays in place.
+`shiyou.hide-opencode` (`packages/shiyou/src/hide-opencode`) removes those integrations and providers from shiyou's own
+server, so no list in the app shows them and the server never falls back to a free OpenCode model.
 
-- `packages/desktop/src/main/service/shiyou-hide-opencode.plugin.js` is a plugin for shiyou's own server. The desktop
-  copies it into `<app data>/server/config/opencode/plugins/` each time it starts the server, and it removes those
-  integrations and providers, so no list in the client shows them and the server never falls back to a free OpenCode
-  model. It shows up in the server's plugin list as `shiyou.hide-opencode`.
-- The client hides what the server can't: the empty "Free models provided by OpenCode" heading
-  (`providers/models/unpaid.tsx`), the "View usage" command for OpenCode Go and Console budgets
-  (`composer/commands.tsx`), and the connect command's description that names OpenCode Go and Console
-  (`SERVICE_KEYS` in `packages/app/src/brand/i18n.ts`).
+## The server plugins
 
-## Model providers page
+`packages/shiyou` holds three plugins for shiyou's server. `bun run build` there bundles each into one file in
+`dist-plugins`, which is committed: the desktop embeds the files and copies them into
+`<app data>/server/config/opencode/plugins/` each time it starts the server
+(`apps/desktop/src/workspace/servers/sidecar/shiyou.rs`). A test fails when a bundle is older than its source.
 
-With OpenCode's services off, users bring their own models. **Settings → Model providers** (also the "Configure model
-providers" command) adds providers with their own API: a name and ID, the API format (OpenAI Chat Completions, OpenAI
-Responses or Anthropic Messages), the base URL, the API key, and models with a thinking setting (Follow model, Off,
-Low, Medium, High or Custom) and optional context and output limits. "Fetch model list" asks the API's `/models` for
-IDs to add.
+The desktop plugin talks to them over two RPCs, `shiyou.providers` and `shiyou.mcp-config`, always on the app's own
+server, also while the window shows another computer's.
 
-- It is the `custom-providers` built-in GUI plugin, `packages/gui-plugins/src/custom-providers/`. Its main entry
-  writes `<app data>/server/config/opencode/shiyou-providers.json`, a plain config document in the server's
-  `providers` format (`toConfig` in `model.ts`). The file is the only store, so API keys sit there in plain text,
-  readable only by the user (mode 0600).
-- The desktop starts the server with `OPENCODE_CONFIG` pointing at that file (`providersFile` in
-  `packages/desktop/src/main/service/shiyou-server.ts`). The server loads it like any config and watches it, so a
-  saved change reaches every open project in about a second, without a restart. Project config still overrides it.
+### Model providers
+
+With OpenCode's services off, users bring their own models. **Settings → Model providers** adds providers with their
+own API: a name and ID, the API format (OpenAI Chat Completions, OpenAI Responses or Anthropic Messages), the base URL,
+the API key, and models with a thinking setting (Follow model, Off, Low, Medium, High or Custom) and optional context
+and output limits. "Fetch model list" asks the API's `/models` for IDs to add.
+
+- `shiyou.providers` writes `<app data>/server/config/opencode/shiyou-providers.json`, a plain config document in the
+  server's `providers` format (`toConfig` in `packages/shiyou/src/providers/model.ts`). The file is the only store, so
+  API keys sit there in plain text, readable only by the user (mode 0600).
+- The desktop starts the server with `OPENCODE_CONFIG` pointing at that file. The server loads it like any config and
+  watches it, so a saved change reaches every open project without a restart. Project config still overrides it.
 - Thinking: Follow model, the default, sends no reasoning settings, so the model thinks as it does by default. A set
   level (Low, Medium, High, or a Custom value: any effort the API accepts such as `minimal` or `xhigh`, or for
   Anthropic a thinking budget in tokens) is the model's own settings, which the composer's Default variant uses.
   Unless thinking is Off, the composer also offers Low, Medium and High, plus a custom effort. OpenAI formats let the
   server spell the variants (`reasoningEffort`); Anthropic-compatible models get budgeted `thinking` variants written
   by the plugin, below the output limit.
-- The user's own `OPENCODE_CONFIG` travels in `SHIYOU_USER_CONFIG` and `restoreUserConfig`
-  (`packages/util/src/shiyou-user-env.ts`) hands it back right after `packages/cli/src/server-process.ts` reads it,
-  so terminals and tools the server starts never load shiyou's providers.
+- The user's own `OPENCODE_CONFIG` travels in `SHIYOU_USER_CONFIG`, and `restoreUserConfig`
+  (`packages/util/src/shiyou-user-env.ts`) hands it back right after `packages/cli/src/server-process.ts` reads it, so
+  terminals and tools the server starts never load shiyou's providers.
 
-## Identity
-
-The desktop app is `shiyou` (`com.shiyou.desktop`, with `.beta` and `.dev` channels) and registers the `shiyou://`
-scheme, so it installs beside an OpenCode desktop app and keeps its own app data. See
-`packages/desktop/src/main/constants.ts`, `packages/desktop/electron-builder.config.ts`,
-`packages/desktop/script/dev-electron.ts` and `packages/desktop/src/main/lifecycle/environment.ts`.
-
-## Its own server
-
-shiyou never shares a background server, sessions, sign-ins or config with an installed OpenCode. Its bundled server
-keeps everything under `<app data>/server/{data,config,cache,state}` and listens on its own port (`0x51C0` for shiyou,
-`0x51C1` for Beta, `0x51C2` for Dev; OpenCode uses `0xC0DE`). So shiyou never reads OpenCode's sessions, and never
-adopts, restarts or replaces an OpenCode server. See `packages/desktop/src/main/service/shiyou-server.ts`.
-
-The server gets those folders through `XDG_*`, which any CLI binary honors. The user's own `XDG_*` values travel along
-in `SHIYOU_USER_XDG`, and `packages/util/src/shiyou-user-env.ts` hands them back once the server has read its roots,
-so terminals and tools started from shiyou keep the user's folders (an unset value comes back empty, which XDG reads
-as unset). That step lives in this fork's CLI: a desktop build that downloads a published OpenCode CLI instead of
-bundling `packages/cli/dist` keeps the separation, but its terminals see shiyou's server folders.
-
-Still shared on purpose: project files (`.opencode/` in a repository), `~/.claude` and `~/.agents`, and an
-`OPENCODE_CONFIG_DIR` or `OPENCODE_DB` set in your shell.
-
-## MCP servers in Settings and for the agent
+### MCP servers
 
 Because the server's global configuration lives in `<app data>/server/config/opencode/opencode.json(c)`, OpenCode's own
 guidance points at the wrong file: its built-in `opencode` skill tells the agent the global config is
 `~/.config/opencode/opencode.json(c)` and to add MCP servers with `opencode mcp add`, which from the agent's shell (where
-the user's `XDG_*` are back) writes the user's own OpenCode configuration. A second server plugin fixes both sides:
+the user's `XDG_*` are back) writes the user's own OpenCode configuration. `shiyou.mcp-config`
+(`packages/shiyou/src/mcp`) fixes both sides. It finds the config folder from its own location, and:
 
-- `packages/desktop/src/main/service/shiyou-mcp-config.plugin.js` (`shiyou.mcp-config`), installed beside
-  `shiyou-hide-opencode.js` at every start (`SERVER_PLUGINS` in `background-service.ts`). It finds the config folder from
-  its own location, and:
-  - rewrites the `opencode` skill: a first section that names shiyou's config file and server log and says `opencode`
-    shell commands reach the user's OpenCode, not shiyou; OpenCode's paths replaced where the guide spells them out; and
-    an MCP section that edits shiyou's file directly. The first section still holds when an upstream sync moves the text
-    the replacements look for (`shiyou-mcp-config.plugin.test.ts` reads the real skill and fails when it moves);
-  - adds the `shiyou_mcp_status` tool (`tools.shiyou.mcp_status` in Code Mode), so the agent can check what it
-    configured without `opencode mcp list`;
-  - serves the `shiyou.mcp-config` RPC: `read` returns the file and its text, `write` replaces the text only when the
-    file still reads what the client read (otherwise it answers `conflict` with the current text) and only with a JSON or
-    JSONC object.
-- Settings › Extensions › MCPs (`packages/app/src/brand/mcp/`) adds **Add server** and an edit button on every server the
-  global file defines, with a dialog for local commands and remote URLs (name, command or URL, environment variables or
-  headers, enabled) that also removes a server. Edits go through jsonc-parser, so comments, other settings and the
-  fields the dialog doesn't show (`timeout`, `oauth`, `codemode`…) stay; a write refused as a conflict is applied once
-  more to the new text, so an edit the agent saved meanwhile is kept. Connected to a server without the RPC, the page
-  keeps OpenCode's read-only list. Its copy is in `packages/app/src/brand/en.ts` (English only for now).
+- rewrites the `opencode` skill: a first section that names shiyou's config file and server log and says `opencode`
+  shell commands reach the user's OpenCode, not shiyou; OpenCode's paths replaced where the guide spells them out; and an
+  MCP section that edits shiyou's file directly. The first section still holds when an upstream sync moves the text the
+  replacements look for (`packages/shiyou/test/mcp-plugin.test.ts` reads the real skill and fails when it moves);
+- adds the `shiyou_mcp_status` tool (`tools.shiyou.mcp_status` in Code Mode), so the agent can check what it configured
+  without `opencode mcp list`;
+- lists, saves and removes servers for **Settings → MCP servers**, with a form for local commands and remote URLs
+  (name, command or URL, environment variables or headers, enabled). Edits go through jsonc-parser, so comments, other
+  settings and the fields the form doesn't show (`timeout`, `oauth`, `codemode`…) stay.
 
 The file is the one OpenCode's own config writer edits: `opencode.jsonc`, or `opencode.json` when only that one exists.
 The server reloads it on save, so servers added from Settings or by the agent connect without a restart.
+
+## Identity
+
+The desktop app is `shiyou` (`com.shiyou.desktop`, with `.beta`, `.dev` and, for a local build, `.local`) and registers
+the `shiyou://` scheme, so it installs beside an OpenCode desktop app. See `apps/desktop/scripts/build-app.sh` (macOS),
+`crates/win-install/src/product.rs` (Windows) and `apps/desktop/src/workspace/system/{dirs,install}.rs`. The Windows
+setup replaces an installed Electron shiyou (up to 2.2.8) and leaves its data.
+
+## Its own server
+
+shiyou never shares a background server, sessions, sign-ins or config with an installed OpenCode. Its bundled server
+keeps everything under `<app data>/com.shiyou.desktop/server/{data,config,cache,state}`, the folder the Electron shiyou
+used, and listens on its own port (`0x51C0` for shiyou, `0x51C1` for Beta, `0x51C2` for Dev; OpenCode uses `0xC0DE`). So
+shiyou never reads OpenCode's sessions, and never adopts, restarts or replaces an OpenCode server. See
+`crates/opencode-kit/src/shiyou.rs`.
+
+The server gets those folders through `XDG_*`, which any CLI binary honors. The user's own `XDG_*` values travel along
+in `SHIYOU_USER_XDG`, and `packages/util/src/shiyou-user-env.ts` hands them back once the server has read its roots, so
+terminals and tools started from shiyou keep the user's folders (an unset value comes back empty, which XDG reads as
+unset). That step lives in this fork's CLI, so a package must hold the CLI built from this repository: with OpenCode's
+own the separation stays, but terminals see shiyou's server folders.
+
+A server the user adds in the app, over SSH or in a WSL distribution, is that machine's own OpenCode, as in OpenCode's
+desktop. `SHIYOU_SERVER_URL` and `SHIYOU_SERVER_PASSWORD` point the app at another server, like `--server`; OpenCode's
+`OPENCODE_SERVER_*` have no effect on it.
+
+Still shared on purpose: project files (`.opencode/` in a repository), `~/.claude` and `~/.agents`, and an
+`OPENCODE_CONFIG_DIR` or `OPENCODE_DB` set in your shell.
+
+## Syncing with OpenCode
+
+Merge an upstream **release tag** into a branch, not `dev`. Then:
+
+1. `bun install`, and `bun run build` in `packages/shiyou`.
+2. `bun brand/generate-strings.ts`, and look through the strings it lists.
+3. `bun run check` at the root, and `bun test` in `packages/shiyou`, `packages/util` and `packages/ai`.
+4. In `packages/desktop`: `scripts/guardrails.sh`, `scripts/clippy.sh`, and
+   `cargo build --locked --profile dev-fast -p opencode-desktop --no-default-features --features knobs`. The first build
+   downloads Zig and Ghostty's source, which fails behind some proxies: unset `HTTPS_PROXY` for it.
+5. Look at the app with separate folders: `RUNE_DIRS_ROOT=<empty folder> target/dev-fast/opencode-desktop --live`.
+
+The server upgrades its database on first start, and an older shiyou can't open it afterwards.
 
 ## Releases
 
 `.github/workflows/shiyou-release.yml` builds this fork's CLI and the desktop client and publishes a GitHub Release
 tagged `shiyou-v<version>` with the macOS Apple Silicon DMG and the Windows x64 installer. To release, put the new
 version in `.github/shiyou/RELEASE` and merge it to dev. Pushing a `shiyou-v<version>` tag or **shiyou-release → Run
-workflow** in the Actions tab works too. It needs no secrets, so the builds are unsigned: the macOS app is ad-hoc
-signed (`.github/shiyou/package-macos.sh`) and not notarized.
+workflow** in the Actions tab works too, and its `build_only` option builds the installers of any branch without
+publishing them. It needs no secrets, so the builds are unsigned: the macOS app is ad-hoc
+signed and not notarized. `.github/shiyou/package-macos.sh` and `package-windows.ps1` make the packages, and work on a
+computer of that system too.
 
 Upstream's own workflows stay in place for easy syncs. `shiyou-disable-upstream-workflows.yml` turns them off in the
 fork (they triage and close pull requests, publish to OpenCode's channels, or need upstream's runners) and cancels
