@@ -1,17 +1,21 @@
 // shiyou: fork-only. DeepSeek DSML tool-call markup that the serving engine left in reasoning or text.
 import { describe, expect } from "bun:test"
 import { Effect, Stream } from "effect"
-import { ai, LLMEvent } from "../../src/effect.js"
-import { Auth, LLMClient } from "../../src/route.js"
-import * as OpenAICompatibleChat from "../../src/protocols/openai-compatible-chat.js"
+import { ai, StreamEvent } from "../../src/effect.js"
+import { Auth } from "../../src/route/auth.js"
+import { OpenAIChat } from "../../src/protocols/openai-chat.js"
 import { it } from "../lib/effect.js"
 import { fixedResponse } from "../lib/http.js"
 import { sseEvents } from "../lib/sse.js"
+import { generateResponse, protocolStream } from "../lib/response.js"
+import { languageModel } from "../lib/model.js"
 
 const request = ai.request({
-  model: OpenAICompatibleChat.route
-    .with({ provider: "custom", endpoint: { baseURL: "https://api.custom.test/v1" }, auth: Auth.bearer("test-key") })
-    .model({ id: "deepseek-v4.1" }),
+  model: languageModel({
+    id: "deepseek-v4.1",
+    provider: "custom",
+    api: OpenAIChat.api.with({ baseURL: "https://api.custom.test/v1", auth: Auth.bearer("test-key") }),
+  }),
   prompt: "Present the report.",
 })
 
@@ -25,15 +29,15 @@ const toolCall = chunk({
   tool_calls: [{ index: 0, id: "call_1", function: { name: "tool_search", arguments: '{"query":"present"}' } }],
 })
 
-const shown = (events: ReadonlyArray<LLMEvent>, type: "reasoning-delta" | "text-delta") =>
+const shown = (events: ReadonlyArray<StreamEvent>, type: "reasoning-delta" | "text-delta") =>
   events.flatMap((event) => (event.type === type ? [event.text] : [])).join("")
 
 describe("OpenAI Chat DSML markup", () => {
   it.effect("fails a reply whose tool call reached the client only as leftover markup", () =>
     Effect.gen(function* () {
-      const events: LLMEvent[] = []
+      const events: StreamEvent[] = []
       // As in the report: the engine kept the opening tags and left the closing ones, split across deltas.
-      const error = yield* LLMClient.stream(request).pipe(
+      const error = yield* protocolStream(request).pipe(
         Stream.runForEach((event) => Effect.sync(() => events.push(event))),
         Effect.provide(
           fixedResponse(
@@ -49,13 +53,13 @@ describe("OpenAI Chat DSML markup", () => {
       )
 
       expect(shown(events, "reasoning-delta")).toBe('Let me search tools for "present".')
-      expect(error.reason).toMatchObject({ _tag: "InvalidProviderOutput", classification: "incomplete-stream" })
+      expect(error.reason).toMatchObject({ _tag: "Provider", problem: "incomplete-stream" })
     }),
   )
 
   it.effect("keeps a parsed tool call and hides the markup the engine also left as text", () =>
     Effect.gen(function* () {
-      const response = yield* LLMClient.generate(request).pipe(
+      const response = yield* generateResponse(request).pipe(
         Effect.provide(
           fixedResponse(
             sseEvents(
@@ -73,13 +77,13 @@ describe("OpenAI Chat DSML markup", () => {
       expect(response.reasoning).toBe("Searching.")
       expect(response.text).toBe("Checking.\n\n")
       expect(response.toolCalls).toMatchObject([{ id: "call_1", name: "tool_search", input: { query: "present" } }])
-      expect(response.finishReason.normalized).toBe("tool-calls")
+      expect(response.finish.reason).toBe("tool-calls")
     }),
   )
 
   it.effect("hides every spelling of the markup: ASCII and doubled pipes, V4 and V4.1 blocks", () =>
     Effect.gen(function* () {
-      const response = yield* LLMClient.generate(request).pipe(
+      const response = yield* generateResponse(request).pipe(
         Effect.provide(
           fixedResponse(
             sseEvents(
@@ -102,7 +106,7 @@ describe("OpenAI Chat DSML markup", () => {
 
   it.effect("leaves ordinary angle brackets alone, including one held at the end of a delta", () =>
     Effect.gen(function* () {
-      const response = yield* LLMClient.generate(request).pipe(
+      const response = yield* generateResponse(request).pipe(
         Effect.provide(
           fixedResponse(
             sseEvents(
@@ -116,8 +120,8 @@ describe("OpenAI Chat DSML markup", () => {
       )
 
       expect(response.text).toBe("if a <| b then <div> </div> ends with <")
-      expect(response.finishReason.normalized).toBe("stop")
-      expect(response.events.filter(LLMEvent.is.textEnd)).toHaveLength(1)
+      expect(response.finish.reason).toBe("stop")
+      expect(response.events.filter((event) => event.type === "text-end")).toHaveLength(1)
     }),
   )
 })
