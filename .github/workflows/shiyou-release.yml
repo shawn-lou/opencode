@@ -257,6 +257,14 @@ jobs:
           shiyou installs beside OpenCode with its own app ID, app data and server, so it leaves an installed OpenCode
           desktop app and CLI alone. `SHA256SUMS.txt` lists the checksums.
 
+          ## Upgrading from 2.2.8 or older
+
+          Quit shiyou and copy its data folder somewhere safe first. This version upgrades the database, and older versions
+          can't open it afterwards. Your sessions, model providers and MCP servers carry over.
+
+          - macOS: `~/Library/Application Support/com.shiyou.desktop`
+          - Windows: `%APPDATA%\com.shiyou.desktop`
+
           ## These builds are not signed
 
           **macOS.** The app is ad-hoc signed but not notarized by Apple, so macOS blocks the first launch. Open the DMG and
