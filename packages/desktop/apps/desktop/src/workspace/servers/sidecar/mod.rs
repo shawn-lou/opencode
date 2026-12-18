@@ -692,7 +692,7 @@ fn server_flags() -> (bool, bool) {
     (reuse, isolated)
 }
 
-fn registration_file(reuse: bool, isolated: bool, env: Option<&BTreeMap<String, String>>) -> Option<PathBuf> {
+fn registration_file(reuse: bool, _isolated: bool, env: Option<&BTreeMap<String, String>>) -> Option<PathBuf> {
     let var = |k: &str| shell_env::lookup_env(env, k);
     if reuse {
         if let Some(custom) = var("OPENCODE_DESKTOP_REUSE_SERVICE_FILE").filter(|v| !v.is_empty()) {
@@ -701,7 +701,6 @@ fn registration_file(reuse: bool, isolated: bool, env: Option<&BTreeMap<String, 
         return service::state_dir_with(var).map(|d| d.join("opencode").join("service.json"));
     }
     // shiyou: the server's own state folder, which `shell_env` puts in `env` for every build.
-    let _ = isolated;
     let state = service::state_dir_with(var)?;
     let name = opencode_kit::local_service::registration_filename(var);
     Some(state.join("opencode").join(name))
@@ -749,9 +748,8 @@ fn ensure_service(mode: ConnectMode, policy: VersionPolicy, disposed: &AtomicBoo
         command.push("--hostname".into());
         command.push("0.0.0.0".into());
     }
-    // shiyou: its own port in every build, never an installed OpenCode service's, and its own plugins.
-    command.extend(shiyou::port_args());
-    shiyou::install_plugins();
+    // shiyou: its own port and plugins, in every build.
+    command.extend(shiyou::prepare());
 
     let run = |req_version: Option<&str>| {
         service::ensure(

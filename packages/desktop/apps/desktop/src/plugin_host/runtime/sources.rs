@@ -71,6 +71,9 @@ mod disk {
                     continue;
                 }
                 let Some(name) = dir.file_name().map(|n| n.to_string_lossy().into_owned()) else { continue };
+                if opencode_ui::shiyou::EXCLUDED_PLUGINS.contains(&name.as_str()) {
+                    continue;
+                }
                 let files = opencode_plugin_runtime::sources::read_files(&dir);
                 // Borrow kinds straight from the sources (no per-match `String` or per-file `Vec`),
                 // then sort + dedup before leaking so only unique names stay resident.
@@ -166,7 +169,17 @@ fn repo_root() -> &'static Path {
 }
 
 #[cfg(all(not(target_arch = "wasm32"), any(disk_builtins, debug_assertions)))]
+fn scan_builtins(root: &Path) -> Vec<Found> {
+    let mut found = opencode_plugin_runtime::sources::scan(Tier::Bundled, root);
+    found.retain(|f| !opencode_ui::shiyou::EXCLUDED_PLUGINS.contains(&f.manifest.id.as_str()));
+    found
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(disk_builtins, debug_assertions)))]
 fn read_dir_builtin(root: &Path, id: &str) -> Option<Found> {
+    if opencode_ui::shiyou::EXCLUDED_PLUGINS.contains(&id) {
+        return None;
+    }
     if id.is_empty() || id == "." || id == ".." || id.contains(['/', '\\']) {
         return None;
     }
@@ -216,13 +229,13 @@ fn embedded_builtins() -> &'static [EmbeddedBuiltin] {
 pub fn builtins() -> Vec<Found> {
     #[cfg(disk_builtins)]
     {
-        opencode_plugin_runtime::sources::scan(Tier::Bundled, disk::root())
+        scan_builtins(disk::root())
     }
     #[cfg(not(disk_builtins))]
     {
         #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
         {
-            let mut out = opencode_plugin_runtime::sources::scan(Tier::Bundled, repo_root());
+            let mut out = scan_builtins(repo_root());
             let embedded: Vec<Found> = {
                 let repo_ids: rustc_hash::FxHashSet<&str> = out.iter().map(|f| f.manifest.id.as_str()).collect();
                 embedded_builtins()
@@ -247,7 +260,7 @@ pub fn builtin_by_id(id: &str) -> Option<Found> {
     #[cfg(disk_builtins)]
     {
         read_dir_builtin(disk::root(), id).or_else(|| {
-            opencode_plugin_runtime::sources::scan(Tier::Bundled, disk::root())
+            scan_builtins(disk::root())
                 .into_iter()
                 .find(|f| f.manifest.id == id)
         })

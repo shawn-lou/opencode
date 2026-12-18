@@ -61,14 +61,16 @@ fn set(env: &mut BTreeMap<String, String>, key: &str, path: &Path) {
     env.insert(key.to_owned(), path.to_string_lossy().into_owned());
 }
 
-/// The arguments that put the server on shiyou's port.
-pub(super) fn port_args() -> [String; 2] {
+/// Gets shiyou's plugins in place for the server and returns the arguments that put it on shiyou's
+/// port, never an installed OpenCode service's.
+pub(super) fn prepare() -> [String; 2] {
+    install_plugins();
     ["--port".into(), SERVER_PORT.to_string()]
 }
 
 /// Keeps the server's copies of shiyou's plugins current. A copy that can't be written is logged, and
 /// the server still starts.
-pub(super) fn install_plugins() {
+fn install_plugins() {
     let Some(folder) = config().map(|config| config.join("plugins")) else { return };
     for (name, source) in PLUGINS {
         if let Err(error) = install(&folder, name, source) {
