@@ -13,6 +13,8 @@ use opencode_kit::shiyou::{ROOTS, SERVER_PORT};
 /// terminals and tools it starts (`packages/util/src/shiyou-user-env.ts`).
 const USER_XDG: &str = "SHIYOU_USER_XDG";
 const USER_CONFIG: &str = "SHIYOU_USER_CONFIG";
+/// The port for a server the CLI starts by itself, such as when the Pairing page restarts it.
+const PORT: &str = "SHIYOU_SERVER_PORT";
 
 /// The plugins shiyou gives its server, by file name: they turn off OpenCode's sign-in and models,
 /// point the agent and Settings at the server's own config file, and keep the user's providers.
@@ -39,6 +41,7 @@ pub(super) fn apply_env(env: &mut BTreeMap<String, String>) {
         ROOTS.iter().map(|(key, _)| ((*key).to_owned(), value(env, key))).collect();
     env.insert(USER_XDG.into(), serde_json::Value::Object(user).to_string());
     env.insert(USER_CONFIG.into(), value(env, "OPENCODE_CONFIG").to_string());
+    env.insert(PORT.into(), SERVER_PORT.to_string());
     for (key, folder) in ROOTS {
         set(env, key, &root.join(folder));
     }

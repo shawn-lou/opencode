@@ -1,6 +1,7 @@
 import { Global } from "@opencode/util/global"
 import { OPENCODE_CHANNEL, OPENCODE_VERSION } from "../version"
 import { Hash } from "@opencode/util/hash"
+import { shiyouServerEnv } from "@opencode/util/shiyou-user-env"
 import { Service } from "@opencode/client/effect/service"
 import { OpenCode } from "@opencode/client/promise"
 import { Effect, FileSystem, Option, Result, Schedule, Schema } from "effect"
@@ -165,7 +166,8 @@ export const options = Effect.fnUntraced(function* (input: { readonly checkVersi
   return {
     file: yield* registrationFile(),
     version: input.checkVersion ? OPENCODE_VERSION : undefined,
-    env: processEnv((yield* read()).env),
+    // shiyou: a server started from here keeps shiyou's folders, whatever the saved environment says.
+    env: { ...processEnv((yield* read()).env), ...shiyouServerEnv() },
     command: [...selfCommand(), "serve", "--service"],
   }
 })
