@@ -1,5 +1,14 @@
 import { Option, Schema } from "effect"
-import { applyEdits, modify, parse, visit, type JSONPath, type ParseError } from "jsonc-parser"
+import {
+  applyEdits,
+  findNodeAtLocation,
+  modify,
+  parse,
+  parseTree,
+  visit,
+  type JSONPath,
+  type ParseError,
+} from "jsonc-parser"
 
 /**
  * shiyou: the MCP servers of a configuration text, and the edits Settings makes to them. Edits go through jsonc-parser,
@@ -16,7 +25,7 @@ const NAME = /^[A-Za-z0-9_-]+$/
 
 type Json = typeof Schema.Json.Type
 
-// A saved server as it is, with the fields the editor doesn't know, so a renamed server takes them along.
+// The saved servers as they are, with the fields the editor doesn't know.
 const Saved = Schema.Record(Schema.String, Schema.Json)
 
 const Document = Schema.Struct({
@@ -173,8 +182,8 @@ export function validateDraft(
 }
 
 /**
- * The text with one server written: added under `name`, or, with `original`, edited in place or moved to a new name
- * with the fields the editor doesn't own. A missing file starts as a document with OpenCode's `$schema`.
+ * The text with one server written: added under `name`, or, with `original`, edited in place and renamed, with the
+ * fields the editor doesn't own. A missing file starts as a document with OpenCode's `$schema`.
  */
 export function writeServer(
   text: string | null,
@@ -193,27 +202,36 @@ export function writeServer(
       ),
     )
 
-  const document = readDocument(base)
-
-  const kept = Schema.decodeUnknownOption(Saved)(
-    document.status === "ready" ? document.servers.get(edit.original) : undefined,
-  )
-
-  const moved =
-    edit.original === edit.name
-      ? base
-      : change(
-          change(base, [...SERVERS, edit.original], undefined),
-          [...SERVERS, edit.name],
-          Option.getOrElse(kept, () => ({})),
-        )
-
   return finish(
     Object.entries(edit.fields).reduce(
       (current, [key, value]) => change(current, [...SERVERS, edit.name, key], value),
-      moved,
+      rename(base, edit.original, edit.name),
     ),
   )
+}
+
+// Changes only the key, so the comments inside the server stay.
+function rename(text: string, from: string, to: string) {
+  const tree = parseTree(text, [], { allowTrailingComma: true })
+  const key = tree && findNodeAtLocation(tree, [...SERVERS, from])?.parent?.children?.[0]
+
+  if (!key || from === to) return text
+
+  return text.slice(0, key.offset) + JSON.stringify(to) + text.slice(key.offset + key.length)
+}
+
+/**
+ * The fields of an edit without those whose text the form still shows as it was. The file keeps their value as it is
+ * written there, also one the form can't show exactly, such as spaces around a variable's value.
+ */
+export function editedFields(draft: McpDraft, shown: McpDraft, fields: McpServerFields): McpServerFields {
+  if (draft.type !== shown.type) return fields
+
+  const same = new Set<string>(
+    (["command", "environment", "url", "headers"] as const).filter((key) => draft[key] === shown[key]),
+  )
+
+  return Object.fromEntries(Object.entries(fields).filter(([key]) => !same.has(key)))
 }
 
 /** The text without the server `name`. */

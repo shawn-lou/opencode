@@ -147,6 +147,46 @@ describe("shiyou MCP config plugin", () => {
     if (process.platform !== "win32") expect((await stat(file)).mode & 0o777).toBe(0o600)
   })
 
+  test("renames a server in place: its comments and the values the edit left alone stay as written", async () => {
+    await using installed = await setup()
+    const file = path.join(installed.config, "opencode.jsonc")
+    await writeFile(
+      file,
+      `{
+  "mcp": {
+    "servers": {
+      "docs": {
+        "type": "local",
+        // Keep this one pinned.
+        "command": ["docs-mcp", "--stdio"],
+        "environment": { "TOKEN": "  padded  " },
+      },
+      "files": { "type": "local", "command": ["files-mcp"] },
+    },
+  },
+}
+`,
+    )
+    const draft = (await installed.rpc.list({})).servers[0]
+
+    expect(await installed.rpc.save({ original: "docs", draft: { ...draft, name: "handbook" } })).toEqual({
+      ok: true,
+      name: "handbook",
+    })
+
+    const text = await readFile(file, "utf8")
+    expect(text).toContain("// Keep this one pinned.")
+    expect(text).toContain('"environment": { "TOKEN": "  padded  " }')
+    expect((await installed.rpc.list({})).servers.map((server) => server.name)).toEqual(["handbook", "files"])
+  })
+
+  test.skipIf(process.platform === "win32")("keeps a configuration file it creates private", async () => {
+    await using installed = await setup()
+    await installed.rpc.save({ draft: { ...emptyDraft(), name: "a", command: "x", environment: "KEY=secret" } })
+
+    expect((await stat(path.join(installed.config, "opencode.jsonc"))).mode & 0o777).toBe(0o600)
+  })
+
   test("tells the agent each server's status and whether the global configuration defines it", async () => {
     await using installed = await setup({
       servers: [

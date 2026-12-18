@@ -1,7 +1,7 @@
 // Generated from packages/shiyou/src/mcp/plugin.ts by `bun run build` in packages/shiyou. Do not edit.
 
 // src/mcp/plugin.ts
-import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename as rename2, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Schema as Schema2 } from "effect";
@@ -1294,6 +1294,8 @@ var SyntaxKind;
   SyntaxKind[SyntaxKind["EOF"] = 17] = "EOF";
 })(SyntaxKind || (SyntaxKind = {}));
 var parse2 = parse;
+var parseTree2 = parseTree;
+var findNodeAtLocation2 = findNodeAtLocation;
 var visit2 = visit;
 var ParseErrorCode;
 (function(ParseErrorCode) {
@@ -1445,10 +1447,20 @@ function writeServer(text, edit) {
 `);
   if (edit.original === undefined)
     return finish(change(base, [...SERVERS, edit.name], Object.fromEntries(Object.entries(edit.fields).filter((entry) => entry[1] !== undefined))));
-  const document = readDocument(base);
-  const kept = Schema.decodeUnknownOption(Saved)(document.status === "ready" ? document.servers.get(edit.original) : undefined);
-  const moved = edit.original === edit.name ? base : change(change(base, [...SERVERS, edit.original], undefined), [...SERVERS, edit.name], Option.getOrElse(kept, () => ({})));
-  return finish(Object.entries(edit.fields).reduce((current, [key, value]) => change(current, [...SERVERS, edit.name, key], value), moved));
+  return finish(Object.entries(edit.fields).reduce((current, [key, value]) => change(current, [...SERVERS, edit.name, key], value), rename(base, edit.original, edit.name)));
+}
+function rename(text, from, to) {
+  const tree = parseTree2(text, [], { allowTrailingComma: true });
+  const key = tree && findNodeAtLocation2(tree, [...SERVERS, from])?.parent?.children?.[0];
+  if (!key || from === to)
+    return text;
+  return text.slice(0, key.offset) + JSON.stringify(to) + text.slice(key.offset + key.length);
+}
+function editedFields(draft, shown, fields) {
+  if (draft.type !== shown.type)
+    return fields;
+  const same = new Set(["command", "environment", "url", "headers"].filter((key) => draft[key] === shown[key]));
+  return Object.fromEntries(Object.entries(fields).filter(([key]) => !same.has(key)));
 }
 function removeServer(text, name) {
   return finish(change(withoutTrailingCommas(text), [...SERVERS, name], undefined));
@@ -1629,8 +1641,9 @@ var plugin = {
         const valid = validateDraft(draft, taken, original);
         if (!valid.ok)
           return { result: { ok: false, errors: json(valid.errors) } };
+        const fields = edited === undefined ? valid.fields : editedFields(draft, draftOf(edited, document.servers.get(edited)), valid.fields);
         return {
-          text: writeServer(text, { original: edited, name: valid.name, fields: valid.fields }),
+          text: writeServer(text, { original: edited, name: valid.name, fields }),
           result: { ok: true, name: valid.name }
         };
       }),
@@ -1668,8 +1681,8 @@ async function write(file, text) {
   const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;
   await mkdir(path.dirname(file), { recursive: true });
   try {
-    await writeFile(temporary, text, { mode: await modeOf(file) });
-    await rename(temporary, file);
+    await writeFile(temporary, text, { mode: await modeOf(file) ?? 384 });
+    await rename2(temporary, file);
   } catch (error) {
     await rm(temporary, { force: true });
     throw error;

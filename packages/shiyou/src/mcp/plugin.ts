@@ -18,7 +18,16 @@ import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
 import type { Plugin } from "@opencode/plugin"
 import { json } from "../json"
-import { draftOf, McpDraft, McpDraftErrors, readDocument, removeServer, validateDraft, writeServer } from "./config"
+import {
+  draftOf,
+  editedFields,
+  McpDraft,
+  McpDraftErrors,
+  readDocument,
+  removeServer,
+  validateDraft,
+  writeServer,
+} from "./config"
 
 const schema = Schema.toStandardSchemaV1
 
@@ -130,8 +139,13 @@ const plugin: Plugin.Plugin = {
 
           if (!valid.ok) return { result: { ok: false, errors: json(valid.errors) } }
 
+          const fields =
+            edited === undefined
+              ? valid.fields
+              : editedFields(draft, draftOf(edited, document.servers.get(edited)), valid.fields)
+
           return {
-            text: writeServer(text, { original: edited, name: valid.name, fields: valid.fields }),
+            text: writeServer(text, { original: edited, name: valid.name, fields }),
             result: { ok: true, name: valid.name },
           }
         }),
@@ -186,8 +200,8 @@ async function write(file: string, text: string) {
   await mkdir(path.dirname(file), { recursive: true })
 
   try {
-    // A file the user made private, such as one that holds keys, stays private.
-    await writeFile(temporary, text, { mode: await modeOf(file) })
+    // A server's variables and headers can hold keys, so a new file is private. An existing one keeps its mode.
+    await writeFile(temporary, text, { mode: (await modeOf(file)) ?? 0o600 })
     await rename(temporary, file)
   } catch (error) {
     await rm(temporary, { force: true })
