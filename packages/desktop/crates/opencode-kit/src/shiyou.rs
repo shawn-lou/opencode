@@ -32,6 +32,11 @@ pub const SERVER_URL: &str = match SERVER_PORT {
     _ => "http://127.0.0.1:20930",
 };
 
+/// The variables that send the app to another server. OpenCode's own names, `OPENCODE_SERVER_URL` and
+/// `OPENCODE_SERVER_PASSWORD`, are what a user sets for an installed OpenCode, so shiyou ignores them.
+pub const SERVER_URL_VAR: &str = "SHIYOU_SERVER_URL";
+pub const SERVER_PASSWORD_VAR: &str = "SHIYOU_SERVER_PASSWORD";
+
 /// The server's XDG roots by variable, each a folder of [`server_root`].
 pub const ROOTS: [(&str, &str); 4] = [
     ("XDG_DATA_HOME", "data"),

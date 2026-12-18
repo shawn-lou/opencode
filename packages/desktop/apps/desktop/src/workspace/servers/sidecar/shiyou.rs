@@ -48,6 +48,12 @@ pub(super) fn apply_env(env: &mut BTreeMap<String, String>) {
     set(env, "OPENCODE_CONFIG", &config.join("shiyou-providers.json"));
 }
 
+/// Whether [`apply_env`] sets `key`, so a saved service environment can't move the server's files.
+pub(super) fn owns(key: &str) -> bool {
+    let ours = [USER_XDG, USER_CONFIG, PORT, "OPENCODE_CONFIG"];
+    ROOTS.iter().map(|(root, _)| *root).chain(ours).any(|name| name.eq_ignore_ascii_case(key))
+}
+
 /// The variable as JSON: its text, or null when the user has none.
 fn value(env: &BTreeMap<String, String>, key: &str) -> serde_json::Value {
     super::shell_env::lookup_env(Some(env), key)

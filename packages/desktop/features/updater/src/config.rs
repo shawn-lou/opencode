@@ -99,11 +99,12 @@ const NIX_MACOS_BUNDLE_ID_TAG: &[u8] = b"<string>ai.opencode.desktop.nix</string
 #[cfg(target_os = "macos")]
 const INFO_PLIST_MAX_BYTES: u64 = 16 * 1024;
 
+/// shiyou: no updates. The feed serves official OpenCode releases, which would replace this app.
+pub(crate) const SHIYOU: bool = true;
+
 /// True when `OPENCODE_DISABLE_AUTOUPDATE` is set to `1` or `true` (case-insensitive),
 /// matching `packages/cli/src/services/updater.ts`.
 pub(crate) fn env_autoupdate_disabled() -> bool {
-    // shiyou: never. The feed serves official OpenCode releases, which would replace this app.
-    const SHIYOU: bool = true;
     SHIYOU || env("OPENCODE_DISABLE_AUTOUPDATE").is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
 }
 

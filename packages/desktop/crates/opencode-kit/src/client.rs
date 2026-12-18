@@ -87,7 +87,7 @@ pub const DEFAULT_SERVER: &str = crate::shiyou::SERVER_URL;
 pub fn default_server() -> String {
     // Public standalone client API; opencode-kit has no app config.rs layer.
     #[allow(clippy::disallowed_methods)]
-    server_or_default(std::env::var("OPENCODE_SERVER_URL").ok())
+    server_or_default(std::env::var(crate::shiyou::SERVER_URL_VAR).ok())
 }
 
 fn server_or_default(env: Option<String>) -> String {
@@ -313,7 +313,7 @@ impl Server {
         let clean = base.trim_end_matches('/').to_owned();
         // Public standalone client API; opencode-kit has no app config.rs layer.
         #[allow(clippy::disallowed_methods)]
-        let password = std::env::var("OPENCODE_SERVER_PASSWORD")
+        let password = std::env::var(crate::shiyou::SERVER_PASSWORD_VAR)
             .ok()
             .or_else(|| crate::local_service::password_for_base(&clean));
         let auth = password

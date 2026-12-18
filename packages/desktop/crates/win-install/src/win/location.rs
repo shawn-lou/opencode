@@ -237,8 +237,18 @@ fn check_channel_contents(spec: electron::ChannelSpec, root: &Path) -> Result<()
     Ok(())
 }
 
+/// shiyou: OpenCode's own installs, whose program has the same file name: never a place for shiyou.
+const OPENCODE_IDS: [&str; 6] = [
+    "ai.opencode.desktop",
+    "ai.opencode.desktop.dev",
+    "ai.opencode.desktop.local",
+    "anomaly.opencode-rune",
+    "anomaly.opencode-rune.beta",
+    "anomaly.opencode-rune.stable",
+];
+
 fn owned_by_other_channel(p: &Product, root: &Path, allow_legacy_rune: bool) -> bool {
-    let other_rune = other_installs(p).into_iter().any(|id| {
+    let other_rune = other_installs(p).into_iter().chain(OPENCODE_IDS.map(str::to_owned)).any(|id| {
         if allow_legacy_rune && id == LEGACY_RUNE_ID {
             return false;
         }

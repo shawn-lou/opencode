@@ -226,6 +226,10 @@ impl HostGate {
 }
 
 fn eval_host_gate(decision: Decision) -> HostGate {
+    // shiyou: not even a run that opts in to updates, whose feed is OpenCode's.
+    if config::SHIYOU {
+        return HostGate::EnvDisabled;
+    }
     if !decision.allowed() || decision == Decision::OptedIn {
         return HostGate::Policy(decision);
     }

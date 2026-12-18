@@ -183,6 +183,7 @@ pub(super) fn saved_service_env(
     // registration away from it.
     saved.retain(|k, _| {
         !k.is_empty()
+            && !super::shiyou::owns(k)
             && if cfg!(windows) {
                 !k.eq_ignore_ascii_case("XDG_STATE_HOME")
             } else {

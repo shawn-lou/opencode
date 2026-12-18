@@ -555,7 +555,7 @@ pub(super) fn spawn_probe_waking(s: &App, beta_tabs: bool, fallback_fixture: boo
                 // without reading `service.json` when no bundled CLI version is required.
                 if crate::servers::sidecar::bundled_probe_version().is_none() {
                     let mut plain = Server::anonymous(opencode_kit::client::DEFAULT_SERVER);
-                    if let Some(pw) = std::env::var_os("OPENCODE_SERVER_PASSWORD")
+                    if let Some(pw) = std::env::var_os(opencode_kit::shiyou::SERVER_PASSWORD_VAR)
                         .and_then(|v| v.into_string().ok())
                         .filter(|p| !p.is_empty())
                     {

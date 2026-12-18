@@ -121,6 +121,10 @@ terminals and tools started from shiyou keep the user's folders (an unset value 
 unset). That step lives in this fork's CLI, so a package must hold the CLI built from this repository: with OpenCode's
 own the separation stays, but terminals see shiyou's server folders.
 
+A server the user adds in the app, over SSH or in a WSL distribution, is that machine's own OpenCode, as in OpenCode's
+desktop. `SHIYOU_SERVER_URL` and `SHIYOU_SERVER_PASSWORD` point the app at another server, like `--server`; OpenCode's
+`OPENCODE_SERVER_*` have no effect on it.
+
 Still shared on purpose: project files (`.opencode/` in a repository), `~/.claude` and `~/.agents`, and an
 `OPENCODE_CONFIG_DIR` or `OPENCODE_DB` set in your shell.
 
