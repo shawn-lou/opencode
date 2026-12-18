@@ -27,6 +27,11 @@ on:
         required: false
         type: boolean
         default: false
+      build_only:
+        description: "Only build: no tag and no GitHub Release; the installers stay with the run as artifacts"
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}
@@ -190,6 +195,7 @@ jobs:
 
   release:
     needs: [plan, desktop]
+    if: ${{ !inputs.build_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

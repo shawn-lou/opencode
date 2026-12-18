@@ -143,7 +143,8 @@ The server upgrades its database on first start, and an older shiyou can't open 
 `.github/workflows/shiyou-release.yml` builds this fork's CLI and the desktop client and publishes a GitHub Release
 tagged `shiyou-v<version>` with the macOS Apple Silicon DMG and the Windows x64 installer. To release, put the new
 version in `.github/shiyou/RELEASE` and merge it to dev. Pushing a `shiyou-v<version>` tag or **shiyou-release → Run
-workflow** in the Actions tab works too. It needs no secrets, so the builds are unsigned: the macOS app is ad-hoc
+workflow** in the Actions tab works too, and its `build_only` option builds the installers of any branch without
+publishing them. It needs no secrets, so the builds are unsigned: the macOS app is ad-hoc
 signed and not notarized. `.github/shiyou/package-macos.sh` and `package-windows.ps1` make the packages, and work on a
 computer of that system too.
 

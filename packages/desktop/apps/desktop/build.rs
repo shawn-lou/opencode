@@ -674,7 +674,8 @@ fn shiyou_plugin_strings(manifest_dir: &std::path::Path, id: &str, wasm: bool) -
         let own: std::collections::BTreeMap<&str, &String> =
             strings.iter().filter_map(|(key, text)| Some((key.strip_prefix(&prefix)?, text))).collect();
         if !own.is_empty() {
-            out.push((lang.to_owned(), serde_json::to_vec(&own).expect("shiyou's strings as JSON")));
+            let json = serde_json::to_vec(&own).unwrap_or_else(|e| panic!("serialize shiyou's strings: {e}"));
+            out.push((lang.to_owned(), json));
         }
     }
     out.sort();
