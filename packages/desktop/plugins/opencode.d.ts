@@ -100,7 +100,7 @@ type MenubarMenu = "app" | "file" | "edit" | "view" | "go" | "window" | "help";
 type SlotName = "window.bottom" | "window.right" | "session.header" | "session.location.menu" | "session.panel.end" | "session.panel.new" | "session.panel.new.list" | "home.main" | "new-session.composer.after" | "session.message.footer" | "session.message.menu" | "sidebar.section" | "sidebar.header" | "sidebar.footer" | "window.overlay";
 
 /** A host settings page a settings page can add a section to. */
-type HostSettingsPage = "general" | "servers";
+type HostSettingsPage = "general" | "servers" | "providers" | "mcps" | "skills";
 
 /** Where a contributed server stands. */
 type ServerState = "stopped" | "starting" | "auth" | "ready" | "failed" | "incompatible";
@@ -7575,6 +7575,14 @@ interface SettingEntry {
 interface SettingsPageProps {
     /** The entry id settings search is revealing. */
     target?: string;
+    /** shiyou: on the host pages `providers`, `mcps` and `skills`, what the host's own rows show, as `renderRow` gets it. */
+    rows?: string[];
+}
+
+/** shiyou: what `renderRow` receives. */
+interface SettingsRowProps {
+    /** What the row shows: a provider's id, an MCP server's name or the path of a skill's SKILL.md. */
+    id: string;
 }
 
 /** A settings page, or a section on a host page. Desktop's plugin API calls it `SettingsPage`. */
@@ -7597,6 +7605,8 @@ interface SettingsPageSpec {
     render: (view: View, props: SettingsPageProps) => UiNode | null | undefined;
     /** Draws controls at the end of the page's header, such as a link out. */
     renderActions?: (view: View) => UiNode | null | undefined;
+    /** shiyou: on the host pages `providers`, `mcps` and `skills`, draws controls at the end of one of the host's own rows, such as Edit. Nothing for a row the plugin has no controls for. */
+    renderRow?: (view: View, props: SettingsRowProps) => UiNode | null | undefined;
 }
 
 /** Message context passed as the second argument to `session.message` menu item callbacks (`when`, `enabled`, `run`). */

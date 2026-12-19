@@ -13,6 +13,7 @@ pub(super) mod overlays;
 pub(crate) mod panel_cache;
 pub mod panels;
 pub(crate) mod prompt_dialog;
+pub(crate) mod shiyou;
 pub mod slots;
 pub(crate) mod split_pane;
 pub(crate) mod surface;

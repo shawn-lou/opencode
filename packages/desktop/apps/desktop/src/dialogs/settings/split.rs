@@ -53,6 +53,8 @@ pub(crate) enum SettingsInvalidation<'a> {
     ConfigUpdated(Option<&'a str>),
     PluginUpdated(Option<&'a str>),
     SecretsUpdated,
+    /// shiyou: an MCP server was added, removed, or changed its status.
+    McpStatusChanged,
 }
 
 enum PendingSettingsAction {
@@ -234,6 +236,7 @@ fn on_invalidate_impl(s: &mut App, kind: SettingsInvalidation<'_>) {
             pages::project_extensions::on_updated(s, loc);
         }
         SettingsInvalidation::SecretsUpdated => pages::secrets::on_updated(s),
+        SettingsInvalidation::McpStatusChanged => pages::extensions::on_mcp_status_changed(s),
     }
 }
 

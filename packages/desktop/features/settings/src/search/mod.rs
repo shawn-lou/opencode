@@ -404,6 +404,13 @@ fn entry(id: String, page: &Page, title: &str, where_: &str, target: Option<&str
 /// their settings rows (Extensions › Plugins) and their pages' entries.
 fn plugin_entries(s: &dyn SettingsHost, items: &[PluginSearchItem], out: &mut Vec<Entry>) {
     for e in items {
+        // shiyou: the plugin's entries on OpenCode's pages name no row of theirs.
+        if let Some((page, tab)) = crate::pages::shiyou::host_page(&e.page) {
+            let mut found = entry(format!("plugin:{}:{}", e.owner, e.id), &page, &e.title, page.label(), None, &e.keywords, &e.description, false);
+            found.subtab = tab;
+            out.push(found);
+            continue;
+        }
         let (page, where_) = match e.page.as_str() {
             "general" => (Page::General, format!("{} / {}", Page::General.label(), e.owner)),
             "plugins" => (Page::Extensions, Page::Extensions.label().to_owned()),

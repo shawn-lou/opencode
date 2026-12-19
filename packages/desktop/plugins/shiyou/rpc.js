@@ -25,4 +25,4 @@ async function call(Server, id, method, input) {
     }
 }
 
-module.exports = { call, LOCAL };
+module.exports = { call };

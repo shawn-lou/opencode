@@ -356,6 +356,22 @@ impl SettingsHost for App {
         split::plugin_extensions_section(self, p)
     }
 
+    fn shows_own_server(&self) -> bool {
+        crate::servers::runtime::is_local_sidecar(&self.settings_pages().server.key)
+    }
+
+    fn plugin_header_actions(&self, p: &Pal, page_id: &str) -> Option<El> {
+        crate::plugin_host::shiyou::header_actions(self, p, page_id)
+    }
+
+    fn plugin_sections_under(&self, p: &Pal, page_id: &str, rows: &[String]) -> Vec<El> {
+        crate::plugin_host::shiyou::sections_under(self, p, page_id, rows)
+    }
+
+    fn plugin_row(&self, p: &Pal, page_id: &str, row_id: &str) -> Option<El> {
+        crate::plugin_host::shiyou::row(self, p, page_id, row_id)
+    }
+
     fn plugin_search_entries(&self) -> Vec<PluginSearchItem> {
         crate::plugin_host::settings_search(self)
             .into_iter()

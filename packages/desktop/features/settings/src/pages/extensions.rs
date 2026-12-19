@@ -20,7 +20,7 @@ use rune_theme_opencode::icons as ic;
 
 use super::console_link::{ConsoleSources, console_signed_in, load_failed, mcp_row_parts, skill_name, skills_link};
 use super::plugin_update::{self, Effect as UpdateEffect, Event as UpdateEvent, State as UpdateState};
-use super::{BODY, ExtensionsTab, LINE, NAME, Page, catalog_with, header_with, page};
+use super::{BODY, ExtensionsTab, LINE, NAME, Page, catalog_with, header_with, page, shiyou};
 use crate::host::SettingsHost;
 use crate::jobs::{SettingsJob, SettingsRequest};
 
@@ -166,6 +166,18 @@ pub fn on_config_updated(s: &mut dyn SettingsHost) {
     });
 }
 
+/// shiyou: called on `mcp.status.changed` SSE: reads the MCP servers again when Settings › Extensions is open.
+pub fn on_mcp_status_changed(s: &mut dyn SettingsHost) {
+    if !on_extensions_page(s) || s.settings_pages().extensions.server != s.active_server_key() {
+        return;
+    }
+    let active_dir = s.settings_pages().extensions.active_dir.clone();
+    s.sync_mcp("");
+    if let Some(dir) = active_dir.filter(|dir| !dir.is_empty()) {
+        s.sync_mcp(&dir);
+    }
+}
+
 /// Clears cached `Unsupported` update state for `server` on reconnect so an upgraded server can
 /// advertise plugin updates again without restarting the app.
 pub fn on_server_reconnected(s: &mut dyn SettingsHost, server: &ServerKey) {
@@ -217,9 +229,11 @@ fn extensions_page_frame(p: &Pal, switcher: Option<El>, tabs_el: El, link: El, c
 pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
     let tab = s.settings_pages().tab;
     let (link, content) = match tab {
-        ExtensionsTab::Mcps => (manage(p), mcps::<H>(s, p)),
+        // shiyou: Add server, in place of "Manage in opencode.json".
+        ExtensionsTab::Mcps => (s.plugin_header_actions(p, shiyou::MCPS).unwrap_or_else(|| manage(p)), mcps::<H>(s, p)),
         ExtensionsTab::Plugins => (plugins_header_actions::<H>(s, p), plugins_body::<H>(s, p)),
-        ExtensionsTab::Skills => (skills_link::<H>(p, LINE), skills_body::<H>(s, p)),
+        // shiyou: Import skill.
+        ExtensionsTab::Skills => (s.plugin_header_actions(p, shiyou::SKILLS).unwrap_or_else(|| skills_link::<H>(p, LINE)), skills_body::<H>(s, p)),
     };
     let extra = (tab == ExtensionsTab::Plugins).then(|| s.plugin_extensions_section(p)).flatten();
     extensions_page_frame(p, super::servers::switcher(s, p), tabs::<H>(p, tab), link, content, extra)
@@ -328,9 +342,13 @@ fn mcps<H: SettingsHost + 'static>(s: &H, p: &Pal) -> Vec<El> {
     let n = list.len();
     let rows: Vec<El> = list.iter().enumerate().map(|(k, m)| {
         let (dot, name_el, badge, trailing) = mcp_row_parts(s, p, dir, &st.sources, "settings-mcp", m, NAME, true);
-        extension_row(p, format!("settings-mcp-{}", m.name), dot, name_el, badge, Some(trailing), k + 1 == n)
+        // shiyou: Edit and Remove, before the switch.
+        let trailing = shiyou::row_controls(s, p, shiyou::MCPS, &m.name, Some(trailing));
+        extension_row(p, format!("settings-mcp-{}", m.name), dot, name_el, badge, trailing, k + 1 == n)
     }).collect();
-    finish_with_sources::<H>(p, "settings-mcps", rows, st.sources.failed())
+    let mut out = finish_with_sources::<H>(p, "settings-mcps", rows, st.sources.failed());
+    out.extend(s.plugin_sections_under(p, shiyou::MCPS, &list.iter().map(|m| m.name.clone()).collect::<Vec<_>>()));
+    out
 }
 
 #[inline(never)]
@@ -390,18 +408,23 @@ fn sorted_skills(st: &State) -> Vec<&SkillInfo> {
 }
 
 #[inline(never)]
-fn skill_row(p: &Pal, name: &str, name_el: El, last: bool) -> El {
-    extension_row(p, format!("settings-skills-{name}"), icon(&ic::POST_SKILL, 16.0).color(p.icon_muted), name_el, None, None, last)
+fn skill_row(p: &Pal, name: &str, name_el: El, trailing: Option<El>, last: bool) -> El {
+    extension_row(p, format!("settings-skills-{name}"), icon(&ic::POST_SKILL, 16.0).color(p.icon_muted), name_el, None, trailing, last)
 }
 
 fn skills_body<H: SettingsHost + 'static>(s: &H, p: &Pal) -> Vec<El> {
     let st = &s.settings_pages().extensions;
     let signed_in = console_signed_in(s, st.active_dir.as_deref());
-    let skills = sorted_skills(st);
+    // shiyou: Delete, on a skill imported here. Those come first.
+    let mut skills: Vec<_> = sorted_skills(st).into_iter().map(|sk| (sk, shiyou::row_controls(s, p, shiyou::SKILLS, &sk.path, None))).collect();
+    skills.sort_by_key(|(_, controls)| controls.is_none());
     let total = skills.len();
-    let rows: Vec<El> = skills.iter().enumerate().map(|(k, sk)| {
+    let listed: Vec<String> = skills.iter().map(|(sk, _)| sk.path.clone()).collect();
+    let rows: Vec<El> = skills.into_iter().enumerate().map(|(k, (sk, controls))| {
         let name_el = skill_name::<H>(p, &st.sources, signed_in, format!("settings-skill-console-{}", sk.name), sk, NAME);
-        skill_row(p, &sk.name, name_el, k + 1 == total)
+        skill_row(p, &sk.name, name_el, controls, k + 1 == total)
     }).collect();
-    finish_with_sources::<H>(p, "settings-skills", rows, st.sources.failed())
+    let mut out = finish_with_sources::<H>(p, "settings-skills", rows, st.sources.failed());
+    out.extend(s.plugin_sections_under(p, shiyou::SKILLS, &listed));
+    out
 }

@@ -9,6 +9,11 @@ impl App {
     /// Invalidates and schedules refreshes for server-scoped catalogs, slash commands, mentions,
     /// extensions, and terminal shell detection on `*.updated` / `credential.*` SSE events.
     pub(super) fn invalidate_catalogs_on_event(&mut self, ty: &str, data: &Value, mut tx: Option<&mut Tx>) -> bool {
+        // shiyou: MCP servers are added and removed on Settings' own page, which OpenCode reads once.
+        if ty == "mcp.status.changed" {
+            crate::settings::on_invalidate(self, crate::settings::SettingsInvalidation::McpStatusChanged);
+            return false;
+        }
         if !matches!(
             ty,
             "provider.updated"

@@ -190,7 +190,7 @@ pub struct SettingsPageSpec {
     #[serde(default, deserialize_with = "crate::lenient::opt_seq")]
     pub entries: Option<Vec<SettingEntry>>,
 }
-impl_record!(SettingsPageSpec, ["id", "title", "description", "icon", "page", "about", "entries"], ["render", "renderActions"], []);
+impl_record!(SettingsPageSpec, ["id", "title", "description", "icon", "page", "about", "entries"], ["render", "renderActions", "renderRow"], []);
 
 /// An item of a host menu.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

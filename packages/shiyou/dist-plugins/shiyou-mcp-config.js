@@ -1743,7 +1743,7 @@ function mcpSection(paths) {
 Configure MCP servers under \`mcp.servers\` in shiyou's global configuration file, \`${paths.file}\`, so they are
 available in every project. Only when the user explicitly wants a server limited to one project, put it in that
 project's \`opencode.json(c)\` or \`.opencode/opencode.json(c)\` instead. The user can also add, edit and remove the
-global ones in shiyou under Settings › MCP servers, which writes the same file.
+global ones in shiyou under Settings › Extensions › MCPs, which writes the same file.
 
 Edit the file directly with your file tools. Read it first and keep every unrelated setting; create it when it is
 missing. Each server is keyed by its name. A local server runs a command; a remote server is a URL:

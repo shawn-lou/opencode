@@ -20,6 +20,7 @@ pub mod roles;
 mod route;
 pub mod secrets;
 pub mod servers;
+pub mod shiyou;
 pub mod shortcuts;
 pub mod sidebar_nav;
 pub mod theme_picker;
@@ -705,9 +706,9 @@ pub(crate) fn resolved_page(s: &dyn SettingsHost) -> Page {
 }
 
 /// Whether `page` embeds plugin-contributed surfaces whose internal revisions live outside
-/// `SettingsHost`'s tracked cells (`General`, `Servers`, `Extensions`, `Plugin`).
+/// `SettingsHost`'s tracked cells (`General`, `Servers`, `Extensions`, `Plugin`; shiyou: `Providers`).
 pub(crate) fn page_uses_plugin_surfaces(page: &Page) -> bool {
-    matches!(page, Page::General | Page::Servers | Page::Extensions | Page::Plugin(_))
+    matches!(page, Page::General | Page::Servers | Page::Extensions | Page::Plugin(_) | Page::Providers)
 }
 
 #[inline(never)]

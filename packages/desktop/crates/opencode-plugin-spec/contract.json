@@ -150,7 +150,10 @@
     ] },
     { "name": "HostSettingsPage", "rust": true, "doc": "A host settings page a settings page can add a section to.", "values": [
       { "value": "general", "doc": "Settings › General." },
-      { "value": "servers", "doc": "Settings › Servers." }
+      { "value": "servers", "doc": "Settings › Servers." },
+      { "value": "providers", "doc": "shiyou: Settings › Providers, for the app's own server." },
+      { "value": "mcps", "doc": "shiyou: Settings › Extensions › MCPs, for the app's own server." },
+      { "value": "skills", "doc": "shiyou: Settings › Extensions › Skills, for the app's own server." }
     ] },
     { "name": "ServerState", "rust": true, "doc": "Where a contributed server stands.", "values": [
       { "value": "stopped", "doc": "Not running." },
@@ -1944,7 +1947,11 @@
       { "name": "keywords", "type": "string?", "doc": "More words search matches." }
     ] },
     { "name": "SettingsPageProps", "kind": "record", "doc": "What a settings page's render receives.", "fields": [
-      { "name": "target", "type": "string?", "doc": "The entry id settings search is revealing." }
+      { "name": "target", "type": "string?", "doc": "The entry id settings search is revealing." },
+      { "name": "rows", "type": "{ string }?", "doc": "shiyou: on the host pages `providers`, `mcps` and `skills`, what the host's own rows show, as `renderRow` gets it." }
+    ] },
+    { "name": "SettingsRowProps", "kind": "record", "doc": "shiyou: what `renderRow` receives.", "fields": [
+      { "name": "id", "type": "string", "doc": "What the row shows: a provider's id, an MCP server's name or the path of a skill's SKILL.md." }
     ] },
     { "name": "SettingsPageSpec", "kind": "record", "rust": true, "official": "SettingsPage", "doc": "A settings page, or a section on a host page.", "fields": [
       { "name": "id", "type": "string", "doc": "The page's id, also for `Layout.OpenSettings`." },
@@ -1955,7 +1962,8 @@
       { "name": "about", "type": "boolean?", "doc": "Lists the page in the About group, such as release notes." },
       { "name": "entries", "type": "{ SettingEntry }?", "doc": "Search entries." },
       { "name": "render", "type": "(view: View, props: SettingsPageProps) -> UiNode?", "doc": "Draws the page or section." },
-      { "name": "renderActions", "type": "((view: View) -> UiNode?)?", "doc": "Draws controls at the end of the page's header, such as a link out." }
+      { "name": "renderActions", "type": "((view: View) -> UiNode?)?", "doc": "Draws controls at the end of the page's header, such as a link out." },
+      { "name": "renderRow", "type": "((view: View, props: SettingsRowProps) -> UiNode?)?", "doc": "shiyou: on the host pages `providers`, `mcps` and `skills`, draws controls at the end of one of the host's own rows, such as Edit. Nothing for a row the plugin has no controls for." }
     ] },
     { "name": "MessageMenuContext", "kind": "record", "doc": "Message context passed as the second argument to `session.message` menu item callbacks (`when`, `enabled`, `run`).", "fields": [
       { "name": "sessionId", "type": "string", "since": "1.14", "doc": "The session id." },

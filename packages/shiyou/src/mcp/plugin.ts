@@ -6,8 +6,8 @@
 //
 // - rewrites that skill with shiyou's paths and an MCP section that edits the right file,
 // - adds the `shiyou_mcp_status` tool, so the agent can check what it configured without the OpenCode CLI,
-// - registers the `shiyou.mcp-config` RPC, which the desktop's Settings › MCP servers page (the `shiyou-mcp` desktop
-//   plugin) lists, saves and removes servers through.
+// - registers the `shiyou.mcp-config` RPC, through which the desktop's `shiyou` plugin lists, saves and removes servers
+//   on Settings › Extensions › MCPs.
 //
 // `bun run build` bundles this file; the desktop copies the bundle into the server's plugins folder each time it
 // starts the server, so edits made there are replaced.
@@ -289,7 +289,7 @@ function mcpSection(paths: Paths) {
 Configure MCP servers under \`mcp.servers\` in shiyou's global configuration file, \`${paths.file}\`, so they are
 available in every project. Only when the user explicitly wants a server limited to one project, put it in that
 project's \`opencode.json(c)\` or \`.opencode/opencode.json(c)\` instead. The user can also add, edit and remove the
-global ones in shiyou under Settings › MCP servers, which writes the same file.
+global ones in shiyou under Settings › Extensions › MCPs, which writes the same file.
 
 Edit the file directly with your file tools. Read it first and keep every unrelated setting; create it when it is
 missing. Each server is keyed by its name. A local server runs a command; a remote server is a URL:

@@ -62,6 +62,8 @@ fn render(s: &App, p: &Pal, from_settings: bool, dir: Option<&str>) -> Vec<El> {
     if !visible(s, dir) {
         return vec![];
     }
+    // shiyou: no count of preset providers, which it doesn't offer.
+    let words = if opencode_ui::shiyou::SHIYOU { t!("settings.providers.description") } else { t!("home.providerTip") };
     let fade = el()
         .key("home-tip-fade")
         .pin(Some(0.0), None, Some(0.0), Some(0.0))
@@ -71,7 +73,7 @@ fn render(s: &App, p: &Pal, from_settings: bool, dir: Option<&str>) -> Vec<El> {
     let open = row()
         .key("home-tip-open")
         .role("button")
-        .label_static(t!("home.providerTip"))
+        .label_static(words)
         .h(24.0)
         .shrink()
         .min_w(0.0)
@@ -82,7 +84,7 @@ fn render(s: &App, p: &Pal, from_settings: bool, dir: Option<&str>) -> Vec<El> {
         .hover(p.hover)
         .hover_group()
         .on_press(move |s: &mut App, tx: &mut Tx| s.open_connect(None, from_settings, tx))
-        .child(text(t!("home.providerTip")).font(UI).color(p.faint).group_color(p.muted).truncate())
+        .child(text(words).font(UI).color(p.faint).group_color(p.muted).truncate())
         .child(
             row()
                 .key("chevron")

@@ -313,7 +313,7 @@ fn embed_js_plugins(
             continue;
         }
         let id = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        // shiyou: OpenCode's updater and its Go and Console usage stay out of the app.
+        // shiyou: OpenCode's updater, its Go and Console usage, and pairing stay out of the app.
         if SHIYOU_EXCLUDED_PLUGINS.contains(&id.as_str()) {
             continue;
         }
@@ -651,9 +651,9 @@ fn embed_js_plugins(
     }
 }
 
-/// shiyou: built-in plugins left out of the app: the updater installs official OpenCode releases over it, and usage shows
-/// OpenCode Go and Console budgets, services it turns off (`brand/README.md`).
-const SHIYOU_EXCLUDED_PLUGINS: &[&str] = &["updater", "usage"];
+/// shiyou: built-in plugins left out of the app: the updater installs official OpenCode releases over it, usage shows
+/// OpenCode Go and Console budgets, services it turns off, and pairing lets other devices in (`brand/README.md`).
+const SHIYOU_EXCLUDED_PLUGINS: &[&str] = &["pairing", "updater", "usage"];
 
 /// shiyou: the strings of plugin `id` in shiyou's layer of the app's catalogs, where they are keyed `plugin.<id>.<key>`,
 /// as catalogs of the plugin's own by language. They come after the plugin's files, so they win (`catalog_table`).
