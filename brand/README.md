@@ -180,11 +180,13 @@ The server upgrades its database on first start, and an older shiyou can't open 
 
 `.github/workflows/shiyou-release.yml` builds this fork's CLI and the desktop client and publishes a GitHub Release
 tagged `shiyou-v<version>` with the macOS Apple Silicon DMG and the Windows x64 installer. To release, put the new
-version in `.github/shiyou/RELEASE` and merge it to dev. Pushing a `shiyou-v<version>` tag or **shiyou-release → Run
-workflow** in the Actions tab works too, and its `build_only` option builds the installers of any branch without
-publishing them. It needs no secrets, so the builds are unsigned: the macOS app is ad-hoc
-signed and not notarized. `.github/shiyou/package-macos.sh` and `package-windows.ps1` make the packages, and work on a
-computer of that system too.
+version in `.github/shiyou/RELEASE`, describe it under a `## <version>` heading in `.github/shiyou/RELEASE_NOTES.md`
+and merge both to dev. The workflow publishes that section as the release's "What's new", and stops before building if
+it is missing. Merging a later change to the section updates the published release. Pushing a `shiyou-v<version>` tag or
+**shiyou-release → Run workflow** in the Actions tab works too, and its `build_only` option builds the installers of any
+branch without publishing them. It needs no secrets, so the builds are unsigned: the macOS app is ad-hoc signed and not
+notarized. `.github/shiyou/package-macos.sh` and `package-windows.ps1` make the packages, and work on a computer of that
+system too.
 
 Upstream's own workflows stay in place for easy syncs. `shiyou-disable-upstream-workflows.yml` turns them off in the
 fork (they triage and close pull requests, publish to OpenCode's channels, or need upstream's runners) and cancels
