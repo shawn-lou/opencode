@@ -59,7 +59,8 @@ pub(in crate::plugin_host) fn render_opt_lazy_impl(app: &App, p: &Pal, i: usize,
     let vm = plugin.adopted_script()?;
     let script = engine::as_script(vm)?;
     let half = &plugin.half;
-    let chrome = surface.starts_with("slot:");
+    // shiyou: the controls on a Settings row draw nothing when empty or failed, as a slot does.
+    let chrome = surface.starts_with("slot:") || surface.starts_with(super::shiyou::ROW);
     let settings_page = surface.starts_with("page:");
     if half.failed.borrow().contains(surface) {
         return settings_page.then(|| page_error_card(p, &plugin.manifest.id, &plugin.manifest.name, None));
@@ -509,7 +510,7 @@ pub fn setting_rows(app: &App, p: &Pal, i: usize) -> Vec<(String, String, String
 
 /// The settings pages plugins add: on host page `page` as sections, or as pages of their own
 /// (`page` None), by key.
-fn page_specs(app: &App, page: Option<&str>) -> Vec<(usize, &'static str, opencode_plugin_spec::SettingsPageSpec, Option<JsFn>)> {
+pub(super) fn page_specs(app: &App, page: Option<&str>) -> Vec<(usize, &'static str, opencode_plugin_spec::SettingsPageSpec, Option<JsFn>)> {
     each::<(), _>(app, |c| c.settings_pages.iter().map(|s| (s.key, s.spec.clone(), s.f("render").cloned())).collect())
         .into_iter()
         .filter(|(_, (_, spec, _))| spec.page.map(|p| p.as_str()) == page)
@@ -518,7 +519,7 @@ fn page_specs(app: &App, page: Option<&str>) -> Vec<(usize, &'static str, openco
 }
 
 /// What page `spec` of plugin `i` draws at the end of its header, when it draws anything.
-fn page_actions(app: &App, p: &Pal, i: usize, spec: &opencode_plugin_spec::SettingsPageSpec) -> Option<El> {
+pub(super) fn page_actions(app: &App, p: &Pal, i: usize, spec: &opencode_plugin_spec::SettingsPageSpec) -> Option<El> {
     let f = rune::Tracked::untracked(&app.plugins).list[i].half.contribs.borrow().settings_pages.iter().find(|c| c.spec.id == spec.id).and_then(|c| c.f("renderActions").cloned())?;
     Some(with_join2("page-actions:", &spec.id, |surf| render(app, p, i, surf, &f, Data::Nil)))
 }

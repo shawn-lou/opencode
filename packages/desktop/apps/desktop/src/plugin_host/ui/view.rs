@@ -49,7 +49,7 @@ pub(crate) fn settings_surfaces_version(app: &App) -> u64 {
         crate::plugin_host::epoch(),
         *app.appearance_state.reduced_motion,
         rune::Tracked::version(&app.plugins),
-        super::tooltip::slot_version_any(app, &["page:", "page-actions:", "setting:", "server:"]),
+        super::tooltip::slot_version_any(app, &["page:", "page-actions:", super::shiyou::ROW, "setting:", "server:"]),
         crate::plugin_host::server_sources::version(),
         on_extensions.then(crate::plugin_host::console::version),
         on_local_server,
@@ -69,6 +69,7 @@ pub(crate) fn settings_surfaces_version(app: &App) -> u64 {
             for (key, deps) in pl.half.reads.borrow().iter() {
                 if key.starts_with("page:")
                     || key.starts_with("page-actions:")
+                    || key.starts_with(super::shiyou::ROW)
                     || key.starts_with("setting:")
                     || key.starts_with("server:")
                 {

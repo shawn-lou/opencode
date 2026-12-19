@@ -10,7 +10,8 @@ OpenCode's desktop is the Rust app in `packages/desktop` since v2.6. shiyou adds
 preferred:
 
 1. **Server plugins**, `packages/shiyou`: what the server has to do differently.
-2. **A desktop plugin**, `packages/desktop/plugins/shiyou`: shiyou's own Settings pages, in plain CommonJS.
+2. **A desktop plugin**, `packages/desktop/plugins/shiyou`: what shiyou adds to OpenCode's Settings pages, in plain
+   CommonJS.
 3. **A string layer**, `packages/desktop/crates/opencode-i18n/locales/shiyou`: the app's name in its texts.
 4. **Edits in OpenCode's Rust files**, as `if SHIYOU` (`opencode_ui::shiyou::SHIYOU`) or a `shiyou:` comment, with
    OpenCode's code left beside them where that is possible. `git grep -l shiyou packages/desktop` lists them.
@@ -38,6 +39,12 @@ preferred:
   The About page is shiyou's own (`features/settings/src/pages/about/shiyou.rs`).
 - The updater, which installs official OpenCode releases over the app, and the usage plugin, which shows OpenCode Go and
   Console budgets (`EXCLUDED_PLUGINS`; `apps/desktop/build.rs` leaves them out of a packaged build).
+- Pairing: the plugin behind Settings → Pairing, with its Pair device command, remote access and Keep screen active,
+  is left out the same way. Adding another OpenCode server still takes that server's pairing link.
+- OpenCode's preset providers: Settings → Providers of the app's own server has no Popular providers and no "Show more
+  providers", and whatever opens OpenCode's connect list (`/connect`, the model picker, Home's tip) opens that page
+  instead. A preset provider that is connected already, or that the server finds a key for in the environment, stays
+  listed and can be disconnected. Another computer's server keeps OpenCode's page.
 - The browser app: the CLI is built with `--skip-web-ui`, so shiyou's server has no page to open in a browser.
 
 ## OpenCode's own services are off
@@ -49,18 +56,28 @@ server, so no list in the app shows them and the server never falls back to a fr
 
 ## The server plugins
 
-`packages/shiyou` holds three plugins for shiyou's server. `bun run build` there bundles each into one file in
+`packages/shiyou` holds four plugins for shiyou's server. `bun run build` there bundles each into one file in
 `dist-plugins`, which is committed: the desktop embeds the files and copies them into
 `<app data>/server/config/opencode/plugins/` each time it starts the server
 (`apps/desktop/src/workspace/servers/sidecar/shiyou.rs`). A test fails when a bundle is older than its source.
 
-The desktop plugin talks to them over two RPCs, `shiyou.providers` and `shiyou.mcp-config`, always on the app's own
-server, also while the window shows another computer's.
+The desktop plugin talks to them over three RPCs, `shiyou.providers`, `shiyou.mcp-config` and `shiyou.skills`, always on
+the app's own server.
+
+### Its place in Settings
+
+The desktop plugin has no pages of its own: it adds to OpenCode's Providers page and to the MCPs and Skills tabs of
+Extensions. OpenCode's plugin contract lets a plugin add a section only to Preferences and Servers, so shiyou adds
+three host pages to it (`page: "providers" | "mcps" | "skills"`) and `renderRow`, which draws controls at the end of
+one of the host's own rows. `renderActions` goes in the page's header. The host's side is
+`features/settings/src/pages/shiyou.rs` and `apps/desktop/src/plugin_host/ui/shiyou.rs`; the contract is
+`crates/opencode-plugin-spec/contract.json`, whose `shiyou:` entries need `cargo run -p opencode-plugin-spec --
+--write` after a sync that changes it. They are drawn only while Settings shows the app's own server.
 
 ### Model providers
 
-With OpenCode's services off, users bring their own models. **Settings → Model providers** adds providers with their
-own API: a name and ID, the API format (OpenAI Chat Completions, OpenAI Responses or Anthropic Messages), the base URL,
+With OpenCode's services off, users bring their own models. **Settings → Providers** adds providers with their own
+API: a name and ID, the API format (OpenAI Chat Completions, OpenAI Responses or Anthropic Messages), the base URL,
 the API key, and models with a thinking setting (Follow model, Off, Low, Medium, High or Custom) and optional context
 and output limits. "Fetch model list" asks the API's `/models` for IDs to add.
 
@@ -93,12 +110,28 @@ the user's `XDG_*` are back) writes the user's own OpenCode configuration. `shiy
   replacements look for (`packages/shiyou/test/mcp-plugin.test.ts` reads the real skill and fails when it moves);
 - adds the `shiyou_mcp_status` tool (`tools.shiyou.mcp_status` in Code Mode), so the agent can check what it configured
   without `opencode mcp list`;
-- lists, saves and removes servers for **Settings → MCP servers**, with a form for local commands and remote URLs
+- lists, saves and removes servers for **Settings → Extensions → MCPs**, with a form for local commands and remote URLs
   (name, command or URL, environment variables or headers, enabled). Edits go through jsonc-parser, so comments, other
   settings and the fields the form doesn't show (`timeout`, `oauth`, `codemode`…) stay.
 
 The file is the one OpenCode's own config writer edits: `opencode.jsonc`, or `opencode.json` when only that one exists.
 The server reloads it on save, so servers added from Settings or by the agent connect without a restart.
+
+### Skills
+
+**Settings → Extensions → Skills** imports a skill from its zip and deletes it again. `shiyou.skills`
+(`packages/shiyou/src/skills`) unpacks the zip into `<app data>/server/config/opencode/skills/<name>`, where the
+server finds it like any global skill, without a restart. Only skills in that folder can be deleted there: those from
+a project, `~/.claude` or `~/.agents` belong to other tools too.
+
+- The zip holds one skill: a `SKILL.md` with a `name` and `description`, at its root or in a folder. Links, names that
+  leave the folder, encrypted entries and oversized zips are refused. An import of a skill that is there already asks
+  before it replaces the whole folder.
+- A skill can carry an `env.json` beside its `SKILL.md`. Despite the name it holds one `KEY=VALUE` per line, with `#`
+  comments; a flat JSON object works too. Its variables are set for the shell commands that run in that skill: in its
+  folder, or naming a path inside it (a hook on the server's `shell` `create.before`). Other commands don't get them, so
+  two skills can use the same name. When the agent loads the skill, it is told which variables are set, never their
+  values.
 
 ## Identity
 

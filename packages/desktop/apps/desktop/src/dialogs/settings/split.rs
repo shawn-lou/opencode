@@ -53,6 +53,8 @@ pub(crate) enum SettingsInvalidation<'a> {
     ConfigUpdated(Option<&'a str>),
     PluginUpdated(Option<&'a str>),
     SecretsUpdated,
+    /// shiyou: an MCP server was added, removed, or changed its status.
+    McpStatusChanged,
 }
 
 enum PendingSettingsAction {
@@ -234,6 +236,7 @@ fn on_invalidate_impl(s: &mut App, kind: SettingsInvalidation<'_>) {
             pages::project_extensions::on_updated(s, loc);
         }
         SettingsInvalidation::SecretsUpdated => pages::secrets::on_updated(s),
+        SettingsInvalidation::McpStatusChanged => pages::extensions::on_mcp_status_changed(s),
     }
 }
 
@@ -255,6 +258,10 @@ fn plugin_page_view_impl(s: &App, p: &Pal, id: &str) -> Option<(String, String, 
 }
 
 fn plugin_sections_for_page_impl(s: &App, p: &Pal, page_id: &str) -> Vec<El> {
+    // shiyou: its sections on OpenCode's pages are about the app's own server.
+    if crate::plugin_host::shiyou::hidden(s, page_id) {
+        return Vec::new();
+    }
     let mut sections = crate::plugin_host::settings_pages(s, p, page_id);
     if page_id == "general" {
         updater_fallback::maybe_push(s, p, &mut sections);

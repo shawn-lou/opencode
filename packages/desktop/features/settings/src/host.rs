@@ -271,6 +271,18 @@ pub trait SettingsHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback +
     fn plugin_extensions_section(&self, _p: &Pal) -> Option<El> {
         None
     }
+    /// shiyou: whether Settings shows the app's own server, the one shiyou's plugin manages.
+    fn shows_own_server(&self) -> bool {
+        false
+    }
+    /// shiyou: what plugins draw in the header of host page `page_id` (`pages::shiyou`).
+    fn plugin_header_actions(&self, _p: &Pal, _page_id: &str) -> Option<El> {
+        None
+    }
+    /// shiyou: what plugins draw at the end of row `row_id` of host page `page_id`.
+    fn plugin_row(&self, _p: &Pal, _page_id: &str, _row_id: &str) -> Option<El> {
+        None
+    }
     fn plugin_search_entries(&self) -> Vec<PluginSearchItem> {
         Vec::new()
     }

@@ -285,7 +285,14 @@ pub(super) fn apply(app: &mut App, plugin: &std::rc::Rc<str>, request: Request, 
             tx.instant();
             app.open_settings();
             if let Some((page, target)) = page.as_deref().map(|s| s.split_once('#').unwrap_or((s, ""))).filter(|(p, _)| !p.is_empty()) {
-                let page = if page == "servers" {
+                // shiyou: the pages of OpenCode's its plugin adds to.
+                let host = crate::settings::pages::shiyou::host_page(page);
+                if host.is_some() {
+                    crate::settings::pages::shiyou::show_tab(app, page);
+                }
+                let page = if let Some((host, _)) = host {
+                    host
+                } else if page == "servers" {
                     crate::settings::pages::Page::Servers
                 } else {
                     crate::settings::pages::Page::Plugin(format!("{plugin}.{page}"))

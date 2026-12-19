@@ -80,7 +80,7 @@ impl PluginHostFeature {
                             contribs.settings_pages.iter().any(|c| {
                                 c.spec.id == page_id
                                     && match &c.spec.page {
-                                        Some(host) => host.as_str() == page.id(),
+                                        Some(host) => crate::settings::pages::shiyou::draws_on(host.as_str(), page),
                                         None => matches!(
                                             page,
                                             crate::settings::pages::Page::Plugin(k) if k == c.key

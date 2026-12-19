@@ -415,6 +415,16 @@ pub(super) fn poll(s: &mut App, tx: &mut Tx) -> bool {
 }
 
 pub(super) fn open_connect(s: &mut App, provider: Option<&str>, from_settings: bool, accounts: bool, tx: &mut Tx) {
+    // shiyou: the app's own server takes the user's own providers, on Settings' page, not OpenCode's list
+    // of preset ones. A provider that is connected already still opens its sign-in here.
+    if opencode_ui::shiyou::SHIYOU && provider.is_none() && crate::servers::runtime::is_local_sidecar(&ConnectHost::server_key(s)) {
+        tx.instant();
+        if !s.settings_open() {
+            s.open_settings();
+        }
+        s.open_settings_page(crate::settings::pages::Page::Providers, tx);
+        return;
+    }
     if let Some(m) = ready_module(s) {
         if accounts && let Some(id) = provider {
             (m.open_connect_accounts)(s, id, from_settings, tx);

@@ -13,7 +13,7 @@ use rune_kit::ButtonVariant;
 use rune_theme_opencode::icons as ic;
 use opencode_ui::palette::{Pal, kit};
 
-use super::{BODY, NAME, catalog, header_with, page, section};
+use super::{BODY, NAME, catalog, header_with, page, section, shiyou};
 use crate::PROVIDER_REMOVAL_OVERLAY_ID;
 use crate::host::{ProviderRow, SettingsHost};
 use crate::jobs::{SettingsJob, SettingsRequest};
@@ -260,15 +260,15 @@ fn view_all_face(p: &Pal) -> El {
 }
 
 #[inline(never)]
-fn providers_page_frame(p: &Pal, switcher: Option<El>, connected_rows: Vec<El>, popular_rows: Vec<El>, more: El) -> El {
+fn providers_page_frame(p: &Pal, switcher: Option<El>, connected_rows: Vec<El>, popular: Option<(Vec<El>, El)>, own: Vec<El>) -> El {
     let connected_list = if connected_rows.is_empty() {
         catalog(p, "connected-providers", vec![el().py(16.0).child(text(t!("settings.providers.connected.empty")).font(super::NAME_REGULAR).color(p.muted))])
     } else {
         catalog(p, "connected-providers", connected_rows)
     };
     let body = col().key("settings-providers").w_full().gap(32.0).mt(8.0)
-        .child(section(p, "connected-providers-section", Some(t!("settings.providers.section.connected")), connected_list))
-        .child(col().w_full().child(section(p, "popular-providers-section", Some(t!("settings.providers.section.popular")), catalog(p, "popular-providers", popular_rows))).child(more));
+        .child(col().w_full().gap(12.0).child(section(p, "connected-providers-section", Some(t!("settings.providers.section.connected")), connected_list)).children(own))
+        .children(popular.map(|(rows, more)| col().w_full().child(section(p, "popular-providers-section", Some(t!("settings.providers.section.popular")), catalog(p, "popular-providers", rows))).child(more)));
     page(p, "settings-providers-page", header_with(p, t!("settings.providers.title"), t!("settings.providers.description"), switcher), body)
 }
 
@@ -282,9 +282,16 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
         Some(cg) if cg.root_id == pi.id => console_row(s, p, pi, cg, integration(pi)),
         _ => connected_row(s, p, pi, integration(pi)),
     }).collect();
+    let switcher = super::servers::switcher(s, p);
+    // shiyou: the user's own providers are added, changed and removed here, and OpenCode's preset ones
+    // aren't offered. Those connected already stay listed, with their accounts.
+    if opencode_ui::shiyou::SHIYOU && s.shows_own_server() {
+        let actions = row().gap(8.0).center_y().children(switcher).children(s.plugin_header_actions(p, shiyou::PROVIDERS));
+        return providers_page_frame(p, Some(actions), rows, None, s.plugin_sections_for_page(p, shiyou::PROVIDERS));
+    }
     let popular_rows: Vec<El> = popular.iter().map(|(id, name)| popular_row::<H>(p, id, name)).collect();
     let more = view_all_face(p).on_link(|s: &mut H, _: &str, tx: &mut Tx| open_connect_from_settings(s, None, tx));
-    providers_page_frame(p, super::servers::switcher(s, p), rows, popular_rows, more)
+    providers_page_frame(p, switcher, rows, Some((popular_rows, more)), Vec::new())
 }
 
 fn toggle_console_providers(s: &mut dyn SettingsHost, tx: &mut Tx) {
@@ -425,6 +432,8 @@ fn connected_row<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, pi: &Pro
     } else {
         None
     };
+    // shiyou: Edit and Remove, on a provider the user added.
+    let trailing = shiyou::row_controls(s, p, shiyou::PROVIDERS, &pi.id, trailing);
     let go_usage = (pi.id == "opencode-go").then(|| super::go_usage::trigger(s, p)).flatten();
     connected_row_frame(p, pi, integration, go_usage, trailing, env_connected)
 }

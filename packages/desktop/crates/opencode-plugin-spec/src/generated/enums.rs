@@ -186,6 +186,12 @@ string_enum! {
         General = "general",
         /// Settings › Servers.
         Servers = "servers",
+        /// shiyou: Settings › Providers, for the app's own server.
+        Providers = "providers",
+        /// shiyou: Settings › Extensions › MCPs, for the app's own server.
+        Mcps = "mcps",
+        /// shiyou: Settings › Extensions › Skills, for the app's own server.
+        Skills = "skills",
     }
 }
 

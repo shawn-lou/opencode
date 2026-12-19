@@ -10,7 +10,7 @@ use super::source_active;
 use super::super::plugin::Contribs;
 use crate::App;
 use crate::plugin_host::{Life, LifeEvent, Plugin, PluginHost, Tier, drive};
-use crate::settings::pages::Page;
+use crate::settings::pages::{Page, shiyou};
 
 /// Maximum startup-watchdog retries per plugin per launch when Settings opens its page.
 const MAX_WATCHDOG_RETRIES: u8 = 1;
@@ -28,7 +28,10 @@ fn plugin_matches_settings_page(id: &str, c: &Contribs, page: &Page) -> bool {
                 .any(|s| s.spec.page.map(|hp| hp.as_str()) == Some("servers"))
                 || (!c.server_sources.is_empty() && source_active(id))
         }
-        Page::Extensions => !c.settings.is_empty(),
+        // shiyou: or its sections on the MCPs and Skills tabs.
+        Page::Extensions => {
+            !c.settings.is_empty() || c.settings_pages.iter().any(|s| s.spec.page.is_some_and(|hp| shiyou::draws_on(hp.as_str(), page)))
+        }
         other => {
             let page_id = other.id();
             c.settings_pages
@@ -59,7 +62,10 @@ pub(in super::super) fn record_matches_active_settings_page(app: &App, id: &str,
                 .any(|e| e.spec.get("page").and_then(serde_json::Value::as_str) == Some("servers"))
                 || (record.window.get("server_sources").is_some_and(|es| !es.is_empty()) && source_active(id))
         }
-        Page::Extensions => record.window.get("settings").is_some_and(|es| !es.is_empty()),
+        Page::Extensions => {
+            record.window.get("settings").is_some_and(|es| !es.is_empty())
+                || pages.iter().any(|e| e.spec.get("page").and_then(serde_json::Value::as_str).is_some_and(|hp| shiyou::draws_on(hp, page)))
+        }
         other => {
             let page_id = other.id();
             pages

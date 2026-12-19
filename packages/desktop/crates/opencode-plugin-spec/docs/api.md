@@ -1043,6 +1043,9 @@ A host settings page a settings page can add a section to.
 |---|---|
 | `"general"` | Settings › General. |
 | `"servers"` | Settings › Servers. |
+| `"providers"` | shiyou: Settings › Providers, for the app's own server. |
+| `"mcps"` | shiyou: Settings › Extensions › MCPs, for the app's own server. |
+| `"skills"` | shiyou: Settings › Extensions › Skills, for the app's own server. |
 
 ### ServerState
 
@@ -4140,6 +4143,14 @@ What a settings page's render receives.
 |---|---|---|
 | `target` | `string \| undefined` | The entry id settings search is revealing. |
 
+### SettingsRowProps
+
+shiyou: what `renderRow` receives.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | What the row shows: a provider's id, an MCP server's name or the path of a skill's SKILL.md. |
+
 ### SettingsPageSpec
 
 A settings page, or a section on a host page. Desktop's plugin API calls it `SettingsPage`.
@@ -4155,6 +4166,7 @@ A settings page, or a section on a host page. Desktop's plugin API calls it `Set
 | `entries` | `SettingEntry[] \| undefined` | Search entries. |
 | `render` | `(view: View, props: SettingsPageProps) => UiNode \| null \| undefined` | Draws the page or section. |
 | `renderActions` | `((view: View) => UiNode \| null \| undefined) \| undefined` | Draws controls at the end of the page's header, such as a link out. |
+| `renderRow` | `((view: View, props: SettingsRowProps) => UiNode \| null \| undefined) \| undefined` | shiyou: on the host pages `providers`, `mcps` and `skills`, draws controls at the end of one of the host's own rows, such as Edit. Nothing for a row the plugin has no controls for. |
 
 ### MessageMenuContext
 

@@ -82,6 +82,7 @@ pub use surfaces::{
 };
 pub(crate) use surfaces::WINDOW_SLOT_REGIONS;
 pub use trust::dialog as trust_dialog;
+pub(crate) use ui::shiyou;
 pub use ui::view::settings_section;
 
 use crate::App;
