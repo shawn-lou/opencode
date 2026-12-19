@@ -10,9 +10,10 @@ use crate::palette::Pal;
 pub const SHIYOU: bool = true;
 
 /// OpenCode's built-in desktop plugins shiyou leaves out: the updater installs official OpenCode releases
-/// over the app, and usage shows OpenCode Go and Console budgets, services it turns off. A packaged
-/// build doesn't embed them either (`apps/desktop/build.rs`).
-pub const EXCLUDED_PLUGINS: [&str; 2] = ["updater", "usage"];
+/// over the app, usage shows OpenCode Go and Console budgets, services it turns off, and pairing lets
+/// phones and other devices in, which shiyou doesn't offer. A packaged build doesn't embed them either
+/// (`apps/desktop/build.rs`).
+pub const EXCLUDED_PLUGINS: [&str; 3] = ["pairing", "updater", "usage"];
 
 /// The app's name with its Chinese one.
 pub const DISPLAY_NAME: &str = "shiyou (识油)";
