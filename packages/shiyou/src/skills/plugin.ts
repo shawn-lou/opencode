@@ -31,13 +31,13 @@ const IMPORT_PROBLEMS = [
   "name",
   "env",
   "exists",
+  "occupied",
 ] as const
 
 const SkillItem = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   path: Schema.String,
-  listed: Schema.Boolean,
   variables: Schema.Array(Schema.String),
   problem: Schema.optional(Schema.Struct({ line: Schema.Int })),
 })
@@ -65,8 +65,9 @@ export const SkillsRpc = {
       input: schema(Schema.Struct({})),
       output: schema(Schema.Struct({ folder: Schema.String, skills: Schema.Array(SkillItem) })),
     },
+    /** Unpacks a skill's zip. `replace` names the installed skill it may take the place of. */
     import: {
-      input: schema(Schema.Struct({ file: Schema.String, replace: Schema.Boolean })),
+      input: schema(Schema.Struct({ file: Schema.String, replace: Schema.optional(Schema.String) })),
       output: schema(ImportResult),
     },
     remove: {
@@ -155,7 +156,6 @@ async function listSkills(ctx: Plugin.Context) {
         id,
         name,
         path: listedPath ?? skillFile,
-        listed: listedPath !== undefined,
         variables: env.variables,
         problem: env.line !== undefined ? { line: env.line } : undefined,
       }),
@@ -178,7 +178,7 @@ async function serverSkillPaths(ctx: Plugin.Context) {
   return paths
 }
 
-async function importSkill(file: string, replace: boolean): Promise<ImportResult> {
+async function importSkill(file: string, replace: string | undefined): Promise<ImportResult> {
   if (!path.isAbsolute(file)) return { ok: false, problem: "unreadable" }
 
   const info = await stat(file).catch(() => undefined)
@@ -206,9 +206,14 @@ async function importSkill(file: string, replace: boolean): Promise<ImportResult
   const target = path.join(skillsFolder, pkg.id)
   const existing = await entryExists(target)
 
-  if (existing && !replace) return { ok: false, problem: "exists", id: pkg.id }
-
   const oldPath = existing ? await actualEntryPath(pkg.id) : undefined
+
+  // Only a skill is ever replaced, not a folder of something else.
+  if (oldPath && (await readExistingFile(path.join(oldPath, "SKILL.md"))) === undefined)
+    return { ok: false, problem: "occupied", id: pkg.id }
+
+  if (oldPath && replace !== pkg.id) return { ok: false, problem: "exists", id: pkg.id }
+
   const token = crypto.randomUUID()
   // Hidden names, which the server doesn't scan, so it never loads half a skill.
   const staging = path.join(skillsFolder, `.import-${token}`)

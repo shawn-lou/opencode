@@ -18,8 +18,7 @@ function add(ctx) {
     const Layout = ctx.GetService("Layout");
     const changed = ctx.CreateSignal();
 
-    // `idle` until the page first shows, then `loading`, `ready` with the saved providers and the IDs of those the
-    // server runs, or `failed` with the message.
+    // `idle` until the page first shows, then `loading`, `ready` with the saved providers, or `failed` with the message.
     let page = { status: "idle" };
     let request = 0;
 
@@ -30,17 +29,12 @@ function add(ctx) {
             changed.Fire();
         }
         const result = await rpc.call(Server, RPC, "list", {});
-        const running = result.ok ? await rpc.data(Server, "/api/provider") : null;
         // A newer read answers for this one.
         if (current !== request) {
             return;
         }
         if (result.ok) {
-            page = {
-                status: "ready",
-                providers: result.output.providers,
-                running: running == null ? null : running.map((provider) => provider.id),
-            };
+            page = { status: "ready", providers: result.output.providers };
         } else {
             page = {
                 status: "failed",
@@ -68,7 +62,6 @@ function add(ctx) {
 
     // The server reads the file again when it changes, whoever changed it: another window, say.
     Server.OnEvent("config.updated", { server: "local" }).Connect(refresh);
-    Server.OnEvent("provider.updated", { server: "local" }).Connect(refresh);
 
     const form = editor.create(ctx, {
         saved: () => {
@@ -135,11 +128,10 @@ function add(ctx) {
             const provider = now.status === "ready" ? now.providers.find((item) => item.id === props.id) : undefined;
             return provider == null ? null : controls(provider);
         },
-        render: () => {
+        render: (_view, props) => {
             const now = current();
-            // A provider the server doesn't run, such as one whose settings it refused, has no row of OpenCode's.
-            const left =
-                now.status === "ready" && now.running != null ? now.providers.filter((item) => !now.running.includes(item.id)) : [];
+            // A provider saved a moment ago, or one whose settings the server refused, has no row of OpenCode's.
+            const left = now.status === "ready" ? now.providers.filter((item) => !props.rows.includes(item.id)) : [];
             return row.section(
                 I18n,
                 "providers",

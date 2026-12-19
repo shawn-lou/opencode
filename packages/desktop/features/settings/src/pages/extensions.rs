@@ -347,7 +347,7 @@ fn mcps<H: SettingsHost + 'static>(s: &H, p: &Pal) -> Vec<El> {
         extension_row(p, format!("settings-mcp-{}", m.name), dot, name_el, badge, trailing, k + 1 == n)
     }).collect();
     let mut out = finish_with_sources::<H>(p, "settings-mcps", rows, st.sources.failed());
-    out.extend(s.plugin_sections_for_page(p, shiyou::MCPS));
+    out.extend(s.plugin_sections_under(p, shiyou::MCPS, &list.iter().map(|m| m.name.clone()).collect::<Vec<_>>()));
     out
 }
 
@@ -419,11 +419,12 @@ fn skills_body<H: SettingsHost + 'static>(s: &H, p: &Pal) -> Vec<El> {
     let mut skills: Vec<_> = sorted_skills(st).into_iter().map(|sk| (sk, shiyou::row_controls(s, p, shiyou::SKILLS, &sk.path, None))).collect();
     skills.sort_by_key(|(_, controls)| controls.is_none());
     let total = skills.len();
+    let listed: Vec<String> = skills.iter().map(|(sk, _)| sk.path.clone()).collect();
     let rows: Vec<El> = skills.into_iter().enumerate().map(|(k, (sk, controls))| {
         let name_el = skill_name::<H>(p, &st.sources, signed_in, format!("settings-skill-console-{}", sk.name), sk, NAME);
         skill_row(p, &sk.name, name_el, controls, k + 1 == total)
     }).collect();
     let mut out = finish_with_sources::<H>(p, "settings-skills", rows, st.sources.failed());
-    out.extend(s.plugin_sections_for_page(p, shiyou::SKILLS));
+    out.extend(s.plugin_sections_under(p, shiyou::SKILLS, &listed));
     out
 }

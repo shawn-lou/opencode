@@ -10,7 +10,7 @@
   "remove": "移除",
   "cancel": "取消",
   "save": "儲存",
-  "providers.empty": "還沒有提供者。新增一個即可使用你自己的 API 位址和金鑰。",
+  "providers.empty": "還沒有自訂提供者。新增一個即可使用你自己的 API 位址和金鑰。",
   "providers.load.error": "無法讀取提供者設定檔。請修正或刪除該檔案後重試。",
   "retry": "重試",
   "providers.unavailable": "shiyou 的服務沒有回應。請稍候片刻後重試。",
@@ -102,8 +102,9 @@
   "mcp.error.line": "第 {{line}} 行的格式不正確。",
   "mcp.failure.broken": "設定檔有語法錯誤，請先修正 {{file}}。",
   "mcp.failure.request": "無法儲存：{{error}}",
-  "providers.inactive": "服務沒有啟用此提供者，請檢查它的設定。",
+  "providers.inactive": "服務尚未載入此提供者。如果一直顯示在這裡，請檢查它的設定。",
   "replace": "取代",
+  "delete": "刪除",
   "skills.title": "技能",
   "skills.description": "從 zip 檔案匯入技能，或刪除技能。匯入的技能對所有專案生效。",
   "skills.command": "管理技能",
@@ -114,7 +115,7 @@
   "skills.folder": "匯入的技能儲存在 {{folder}}。來自其他位置（如專案或 ~/.claude）的技能請在原處管理。",
   "skills.variables.other": "{{count}} 個變數",
   "skills.variables.problem": "env.json 第 {{line}} 行不是 NAME=value",
-  "skills.unlisted": "未啟用：服務無法讀取它，或有同名的其他技能。",
+  "skills.unlisted": "服務尚未載入此技能。如果一直顯示在這裡，表示無法讀取它的 SKILL.md，或有同名的其他技能。",
   "skills.imported": "已匯入 {{name}}",
   "skills.imported.variables": "env.json 中的變數：{{names}}",
   "skills.replace": "取代 {{name}}？",
@@ -132,5 +133,6 @@
   "skills.problem.frontmatter": "SKILL.md 開頭的 --- 之間需要有 name 和 description。",
   "skills.problem.name": "SKILL.md 中的 name 不能用作資料夾名稱。",
   "skills.problem.env": "env.json 第 {{line}} 行不是 NAME=value。",
-  "skills.problem.exists": "已經匯入過同名的技能。"
+  "skills.problem.exists": "已經匯入過同名的技能。",
+  "skills.problem.occupied": "技能資料夾中已有同名的其他內容。"
 }

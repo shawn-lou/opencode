@@ -512,7 +512,8 @@ fn open_with(host: &mut dyn ConnectHost, provider: Option<&str>, from_settings: 
         host,
         ModalEvent::OpenDialog(Box::new(Open {
             server: server.clone(),
-            dialog: Dialog::default(),
+            // shiyou: no way back to the list of preset providers from the sign-in of one that is connected.
+            dialog: Dialog { standalone: opencode_ui::shiyou::SHIYOU && provider.is_some() && server.is_sidecar(), ..Dialog::default() },
             auth_host,
             dir: dir.clone(),
             scope,

@@ -1947,7 +1947,8 @@
       { "name": "keywords", "type": "string?", "doc": "More words search matches." }
     ] },
     { "name": "SettingsPageProps", "kind": "record", "doc": "What a settings page's render receives.", "fields": [
-      { "name": "target", "type": "string?", "doc": "The entry id settings search is revealing." }
+      { "name": "target", "type": "string?", "doc": "The entry id settings search is revealing." },
+      { "name": "rows", "type": "{ string }?", "doc": "shiyou: on the host pages `providers`, `mcps` and `skills`, what the host's own rows show, as `renderRow` gets it." }
     ] },
     { "name": "SettingsRowProps", "kind": "record", "doc": "shiyou: what `renderRow` receives.", "fields": [
       { "name": "id", "type": "string", "doc": "What the row shows: a provider's id, an MCP server's name or the path of a skill's SKILL.md." }

@@ -102,7 +102,9 @@ fn errored_matches_page(id: &str, page: &Page) -> bool {
     let contribs = super::super::sources::contributions(id);
     match page {
         Page::General => id == "updater",
-        Page::Extensions => contribs.contains(&"Setting"),
+        // shiyou: its plugin draws on these pages of OpenCode's too.
+        Page::Extensions => contribs.contains(&"Setting") || id == "shiyou",
+        Page::Providers => id == "shiyou",
         Page::Servers => contribs.contains(&"ServerSource") && source_active(id),
         Page::Plugin(key) => {
             contribs.contains(&"SettingsPage")

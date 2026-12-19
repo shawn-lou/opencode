@@ -18,8 +18,8 @@ function add(ctx) {
     const Layout = ctx.GetService("Layout");
     const changed = ctx.CreateSignal();
 
-    // `idle` until the tab first shows, then `loading`, `ready` with the file, its servers and the names of those the
-    // server knows, or `failed` with the message.
+    // `idle` until the tab first shows, then `loading`, `ready` with the file and its servers, or `failed` with the
+    // message.
     let page = { status: "idle" };
     let request = 0;
 
@@ -30,7 +30,6 @@ function add(ctx) {
             changed.Fire();
         }
         const result = await rpc.call(Server, RPC, "list", {});
-        const known = result.ok ? await rpc.data(Server, "/api/mcp") : null;
         // A newer read answers for this one.
         if (current !== request) {
             return;
@@ -40,12 +39,7 @@ function add(ctx) {
         } else if (result.output.broken) {
             page = { status: "failed", message: I18n.T("mcp.failure.broken", { file: result.output.file }) };
         } else {
-            page = {
-                status: "ready",
-                file: result.output.file,
-                servers: result.output.servers,
-                known: known == null ? null : known.map((server) => server.name),
-            };
+            page = { status: "ready", file: result.output.file, servers: result.output.servers };
         }
         changed.Fire();
     }
@@ -66,9 +60,8 @@ function add(ctx) {
         return page;
     }
 
-    // The agent and editors change the file too, and the server learns of a new one a moment after it is saved.
+    // The agent and editors change the file too.
     Server.OnEvent("config.updated", { server: "local" }).Connect(refresh);
-    Server.OnEvent("mcp.status.changed", { server: "local" }).Connect(refresh);
 
     const form = editor.create(ctx, {
         saved: (name) => {
@@ -132,11 +125,10 @@ function add(ctx) {
             const server = now.status === "ready" ? now.servers.find((item) => item.name === props.id) : undefined;
             return server == null ? null : controls(server);
         },
-        render: () => {
+        render: (_view, props) => {
             const now = current();
             // A server saved a moment ago, or one the server refused, has no row of OpenCode's.
-            const left =
-                now.status === "ready" && now.known != null ? now.servers.filter((item) => !now.known.includes(item.name)) : [];
+            const left = now.status === "ready" ? now.servers.filter((item) => !props.rows.includes(item.name)) : [];
             return row.section(
                 I18n,
                 "mcp",

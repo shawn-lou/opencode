@@ -8,7 +8,6 @@ type ListedSkill = {
   id: string
   name: string
   path: string
-  listed: boolean
   variables: string[]
   problem?: { line: number }
 }
@@ -19,7 +18,7 @@ type ImportReply =
 
 type Handlers = {
   list: (input: Record<string, never>) => Promise<{ folder: string; skills: ListedSkill[] }>
-  import: (input: { file: string; replace: boolean }) => Promise<ImportReply>
+  import: (input: { file: string; replace?: string }) => Promise<ImportReply>
   remove: (input: { id: string }) => Promise<Record<string, never>>
 }
 
@@ -124,13 +123,13 @@ describe("shiyou skills plugin", () => {
       { name: "repo-main/skills/beta/examples/tpl/SKILL.md", data: skillDoc("tpl") },
     ])
 
-    expect(await host.rpc.import({ file: rootZip, replace: false })).toStrictEqual({
+    expect(await host.rpc.import({ file: rootZip })).toStrictEqual({
       ok: true,
       id: "alpha",
       name: "alpha",
       variables: ["MODEL", "REASONING_EFFORT"],
     })
-    expect(await host.rpc.import({ file: nestedZip, replace: false })).toStrictEqual({
+    expect(await host.rpc.import({ file: nestedZip })).toStrictEqual({
       ok: true,
       id: "beta",
       name: "beta",
@@ -164,14 +163,12 @@ describe("shiyou skills plugin", () => {
           id: "alpha",
           name: "alpha",
           path: linkedAlphaSkill,
-          listed: true,
           variables: ["MODEL", "REASONING_EFFORT"],
         },
         {
           id: "beta",
           name: "beta",
           path: path.join(betaDir, "SKILL.md"),
-          listed: false,
           variables: ["TOKEN", "RETRIES", "EMPTY"],
         },
       ],
@@ -201,18 +198,24 @@ describe("shiyou skills plugin", () => {
     ])
     const gbkZip = await host.writeArchive("gbk.zip", [{ nameBytes: gbkName, flags: 0, data: skillDoc("测试技能") }])
 
-    expect(await host.rpc.import({ file: v1, replace: false })).toStrictEqual({
+    expect(await host.rpc.import({ file: v1 })).toStrictEqual({
       ok: true,
       id: "tool",
       name: "tool",
       variables: [],
     })
-    expect(await host.rpc.import({ file: v2, replace: false })).toStrictEqual({
+    expect(await host.rpc.import({ file: v2 })).toStrictEqual({
       ok: false,
       problem: "exists",
       id: "tool",
     })
-    expect(await host.rpc.import({ file: v2, replace: true })).toStrictEqual({
+    // The zip changed since the user agreed to replace another skill.
+    expect(await host.rpc.import({ file: v2, replace: "another" })).toStrictEqual({
+      ok: false,
+      problem: "exists",
+      id: "tool",
+    })
+    expect(await host.rpc.import({ file: v2, replace: "tool" })).toStrictEqual({
       ok: true,
       id: "tool",
       name: "tool",
@@ -221,12 +224,12 @@ describe("shiyou skills plugin", () => {
 
     // Old files are gone and no hidden staging/backup folders remain.
     expect((await readdir(path.join(host.skillsFolder, "tool"))).toSorted()).toEqual(["SKILL.md", "new-only.txt"])
-    expect(await host.rpc.import({ file: badEnv, replace: false })).toStrictEqual({
+    expect(await host.rpc.import({ file: badEnv })).toStrictEqual({
       ok: false,
       problem: "env",
       line: 2,
     })
-    expect(await host.rpc.import({ file: gbkZip, replace: false })).toStrictEqual({
+    expect(await host.rpc.import({ file: gbkZip })).toStrictEqual({
       ok: true,
       id: "测试技能",
       name: "测试技能",
@@ -246,7 +249,6 @@ describe("shiyou skills plugin", () => {
       id: "tool",
       name: "tool",
       path: path.join(host.skillsFolder, "tool", "SKILL.md"),
-      listed: false,
       variables: ["OK", "SECOND"],
       problem: { line: 2 },
     })
@@ -254,19 +256,18 @@ describe("shiyou skills plugin", () => {
       id: "manual",
       name: "manual",
       path: path.join(manualDir, "SKILL.md"),
-      listed: false,
       variables: [],
     })
 
     // On case-insensitive filesystems, importing a different letter case hits `exists` and `replace` updates the casing.
     if (process.platform === "darwin" || process.platform === "win32") {
       const upper = await host.writeArchive("upper.zip", [{ name: "SKILL.md", data: skillDoc("Tool") }])
-      expect(await host.rpc.import({ file: upper, replace: false })).toStrictEqual({
+      expect(await host.rpc.import({ file: upper })).toStrictEqual({
         ok: false,
         problem: "exists",
         id: "Tool",
       })
-      expect(await host.rpc.import({ file: upper, replace: true })).toStrictEqual({
+      expect(await host.rpc.import({ file: upper, replace: "Tool" })).toStrictEqual({
         ok: true,
         id: "Tool",
         name: "Tool",
@@ -276,35 +277,50 @@ describe("shiyou skills plugin", () => {
     }
   })
 
+  test("never replaces a folder that is not a skill", async () => {
+    await using host = await setup()
+
+    const notes = path.join(host.skillsFolder, "reports", "notes.txt")
+    await mkdir(path.dirname(notes), { recursive: true })
+    await writeFile(notes, "keep")
+
+    const file = await host.writeArchive("reports.zip", [{ name: "SKILL.md", data: skillDoc("reports") }])
+
+    for (const replace of [undefined, "reports"])
+      expect(await host.rpc.import({ file, replace })).toStrictEqual({ ok: false, problem: "occupied", id: "reports" })
+
+    expect(await readFile(notes, "utf8")).toBe("keep")
+  })
+
   test("rejects unreadable, non-zip, traversal, symlink and lying-size archives", async () => {
     await using host = await setup()
 
-    expect(await host.rpc.import({ file: path.join(host.root, "missing.zip"), replace: false })).toStrictEqual({
+    expect(await host.rpc.import({ file: path.join(host.root, "missing.zip") })).toStrictEqual({
       ok: false,
       problem: "unreadable",
     })
 
     const notZip = path.join(host.root, "plain.zip")
     await writeFile(notZip, "plain text")
-    expect(await host.rpc.import({ file: notZip, replace: false })).toStrictEqual({ ok: false, problem: "not-zip" })
+    expect(await host.rpc.import({ file: notZip })).toStrictEqual({ ok: false, problem: "not-zip" })
 
     const traversal = await host.writeArchive("traversal.zip", [
       { name: "SKILL.md", data: skillDoc("evil") },
       { name: "../outside.txt", data: "nope" },
     ])
-    expect(await host.rpc.import({ file: traversal, replace: false })).toStrictEqual({ ok: false, problem: "unsafe" })
+    expect(await host.rpc.import({ file: traversal })).toStrictEqual({ ok: false, problem: "unsafe" })
 
     const link = await host.writeArchive("symlink.zip", [
       { name: "SKILL.md", data: skillDoc("evil") },
       { name: "secret", data: "/etc/passwd", creator: 3, mode: 0o120777 },
     ])
-    expect(await host.rpc.import({ file: link, replace: false })).toStrictEqual({ ok: false, problem: "unsafe" })
+    expect(await host.rpc.import({ file: link })).toStrictEqual({ ok: false, problem: "unsafe" })
 
     const lying = await host.writeArchive("lying.zip", [
       { name: "SKILL.md", data: skillDoc("lying") },
       { name: "payload.txt", data: "A".repeat(4_000), declaredSize: 16 },
     ])
-    const lyingReply = await host.rpc.import({ file: lying, replace: false })
+    const lyingReply = await host.rpc.import({ file: lying })
     expect(lyingReply.ok).toBe(false)
     if (!lyingReply.ok) expect(["not-zip", "too-large"]).toContain(lyingReply.problem)
 
@@ -315,7 +331,7 @@ describe("shiyou skills plugin", () => {
     await using host = await setup()
 
     const archive = await host.writeArchive("removable.zip", [{ name: "SKILL.md", data: skillDoc("removable") }])
-    await host.rpc.import({ file: archive, replace: false })
+    await host.rpc.import({ file: archive })
 
     // A non-skill folder must never be deleted.
     const notASkill = path.join(host.skillsFolder, "notes")
@@ -359,9 +375,9 @@ describe("shiyou skills plugin", () => {
       { name: "env.json", data: "SPACE_VAR=yes\n" },
     ])
 
-    await host.rpc.import({ file: fooZip, replace: false })
-    await host.rpc.import({ file: fooBarZip, replace: false })
-    await host.rpc.import({ file: spacedZip, replace: false })
+    await host.rpc.import({ file: fooZip })
+    await host.rpc.import({ file: fooBarZip })
+    await host.rpc.import({ file: spacedZip })
 
     const fooDir = path.join(host.skillsFolder, "foo")
     const fooBarDir = path.join(host.skillsFolder, "foo-bar")
@@ -410,8 +426,8 @@ describe("shiyou skills plugin", () => {
     ])
     const plain = await host.writeArchive("plain.zip", [{ name: "SKILL.md", data: skillDoc("plain") }])
 
-    await host.rpc.import({ file: withVariables, replace: false })
-    await host.rpc.import({ file: plain, replace: false })
+    await host.rpc.import({ file: withVariables })
+    await host.rpc.import({ file: plain })
 
     const folder = path.join(host.skillsFolder, "alpha")
     const link = path.join(host.root, "link-config")

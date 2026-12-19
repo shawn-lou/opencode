@@ -153,7 +153,7 @@ function prepareSkillPackage(entries) {
     const normalizedPath = isManifest ? "SKILL.md" : relative.toLowerCase() === "env.json" ? "env.json" : relative;
     if (!isSafeSkillFilePath(normalizedPath))
       return { ok: false, problem: "unsafe" };
-    const lower = normalizedPath.toLowerCase();
+    const lower = fold(normalizedPath);
     if (seenLower.has(lower))
       return { ok: false, problem: "unsafe" };
     seenLower.add(lower);
@@ -165,7 +165,7 @@ function prepareSkillPackage(entries) {
       envBytes = entry.bytes;
     files.push({ path: normalizedPath, bytes: entry.bytes, executable: entry.executable });
   }
-  if (files.some((file) => parentDirsLower.has(file.path.toLowerCase())))
+  if (files.some((file) => parentDirsLower.has(fold(file.path))))
     return { ok: false, problem: "unsafe" };
   if (!skillBytes)
     return { ok: false, problem: "no-skill" };
@@ -187,6 +187,9 @@ function prepareSkillPackage(entries) {
     files,
     variables: envCheck.variables
   };
+}
+function fold(filePath) {
+  return filePath.normalize("NFC").toLowerCase();
 }
 function inspectEnv(bytes) {
   if (!bytes)
@@ -516,13 +519,13 @@ var IMPORT_PROBLEMS = [
   "frontmatter",
   "name",
   "env",
-  "exists"
+  "exists",
+  "occupied"
 ];
 var SkillItem = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   path: Schema.String,
-  listed: Schema.Boolean,
   variables: Schema.Array(Schema.String),
   problem: Schema.optional(Schema.Struct({ line: Schema.Int }))
 });
@@ -548,7 +551,7 @@ var SkillsRpc = {
       output: schema(Schema.Struct({ folder: Schema.String, skills: Schema.Array(SkillItem) }))
     },
     import: {
-      input: schema(Schema.Struct({ file: Schema.String, replace: Schema.Boolean })),
+      input: schema(Schema.Struct({ file: Schema.String, replace: Schema.optional(Schema.String) })),
       output: schema(ImportResult)
     },
     remove: {
@@ -619,7 +622,6 @@ async function listSkills(ctx) {
       id,
       name,
       path: listedPath ?? skillFile,
-      listed: listedPath !== undefined,
       variables: env.variables,
       problem: env.line !== undefined ? { line: env.line } : undefined
     }));
@@ -662,9 +664,11 @@ async function importSkill(file, replace) {
   }
   const target = path.join(skillsFolder, pkg.id);
   const existing = await entryExists(target);
-  if (existing && !replace)
-    return { ok: false, problem: "exists", id: pkg.id };
   const oldPath = existing ? await actualEntryPath(pkg.id) : undefined;
+  if (oldPath && await readExistingFile(path.join(oldPath, "SKILL.md")) === undefined)
+    return { ok: false, problem: "occupied", id: pkg.id };
+  if (oldPath && replace !== pkg.id)
+    return { ok: false, problem: "exists", id: pkg.id };
   const token = crypto.randomUUID();
   const staging = path.join(skillsFolder, `.import-${token}`);
   const backup = path.join(skillsFolder, `.replace-${token}`);

@@ -287,7 +287,8 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
     // aren't offered. Those connected already stay listed, with their accounts.
     if opencode_ui::shiyou::SHIYOU && s.shows_own_server() {
         let actions = row().gap(8.0).center_y().children(switcher).children(s.plugin_header_actions(p, shiyou::PROVIDERS));
-        return providers_page_frame(p, Some(actions), rows, None, s.plugin_sections_for_page(p, shiyou::PROVIDERS));
+        let listed: Vec<String> = displayed.iter().map(|pi| pi.id.clone()).collect();
+        return providers_page_frame(p, Some(actions), rows, None, s.plugin_sections_under(p, shiyou::PROVIDERS, &listed));
     }
     let popular_rows: Vec<El> = popular.iter().map(|(id, name)| popular_row::<H>(p, id, name)).collect();
     let more = view_all_face(p).on_link(|s: &mut H, _: &str, tx: &mut Tx| open_connect_from_settings(s, None, tx));

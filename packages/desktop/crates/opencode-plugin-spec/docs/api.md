@@ -4142,6 +4142,7 @@ What a settings page's render receives.
 | Field | Type | Description |
 |---|---|---|
 | `target` | `string \| undefined` | The entry id settings search is revealing. |
+| `rows` | `string[] \| undefined` | shiyou: on the host pages `providers`, `mcps` and `skills`, what the host's own rows show, as `renderRow` gets it. |
 
 ### SettingsRowProps
 

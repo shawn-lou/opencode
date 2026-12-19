@@ -7575,6 +7575,8 @@ interface SettingEntry {
 interface SettingsPageProps {
     /** The entry id settings search is revealing. */
     target?: string;
+    /** shiyou: on the host pages `providers`, `mcps` and `skills`, what the host's own rows show, as `renderRow` gets it. */
+    rows?: string[];
 }
 
 /** shiyou: what `renderRow` receives. */

@@ -10,7 +10,7 @@
   "remove": "Remove",
   "cancel": "Cancel",
   "save": "Save",
-  "providers.empty": "No providers yet. Add one to use your own API endpoint and key.",
+  "providers.empty": "No custom providers yet. Add one to use your own API endpoint and key.",
   "providers.load.error": "Could not read the providers file. Fix or remove it, then try again.",
   "retry": "Try again",
   "providers.unavailable": "shiyou's server did not answer. Wait a moment, then try again.",
@@ -104,8 +104,9 @@
   "mcp.error.line": "Line {{line}} is not in the expected form.",
   "mcp.failure.broken": "The configuration file has a syntax error. Fix it in {{file}} first.",
   "mcp.failure.request": "Could not save: {{error}}",
-  "providers.inactive": "The server does not run this provider. Check its settings.",
+  "providers.inactive": "The server has not loaded this provider. If it stays here, check its settings.",
   "replace": "Replace",
+  "delete": "Delete",
   "skills.title": "Skills",
   "skills.description": "Import skills from a zip file, or delete them. Skills you import work in every project.",
   "skills.command": "Manage skills",
@@ -117,7 +118,7 @@
   "skills.variables.one": "{{count}} variable",
   "skills.variables.other": "{{count}} variables",
   "skills.variables.problem": "env.json: line {{line}} is not NAME=value",
-  "skills.unlisted": "Not in use: the server can't read it, or another skill has the same name.",
+  "skills.unlisted": "The server has not loaded this skill. If it stays here, its SKILL.md can't be read or another skill has the same name.",
   "skills.imported": "{{name}} imported",
   "skills.imported.variables": "Variables from env.json: {{names}}",
   "skills.replace": "Replace {{name}}?",
@@ -135,5 +136,6 @@
   "skills.problem.frontmatter": "SKILL.md needs a name and a description between --- lines at its top.",
   "skills.problem.name": "The name in SKILL.md can't be used as a folder name.",
   "skills.problem.env": "env.json: line {{line}} is not NAME=value.",
-  "skills.problem.exists": "A skill with this name is already imported."
+  "skills.problem.exists": "A skill with this name is already imported.",
+  "skills.problem.occupied": "The skills folder already holds something else with this name."
 }

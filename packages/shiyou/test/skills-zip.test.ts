@@ -218,6 +218,16 @@ describe("skill package inspection and frontmatter", () => {
     )
     expect(caseCollision.ok && prepareSkillPackage(caseCollision.entries)).toEqual({ ok: false, problem: "unsafe" })
 
+    // One file on macOS, where a composed and a decomposed accent are the same name.
+    const accentCollision = readZip(
+      buildZip([
+        { name: "SKILL.md", data: skillDoc("alpha") },
+        { name: "caf\u00e9.txt", data: "1" },
+        { name: "cafe\u0301.txt", data: "2" },
+      ]),
+    )
+    expect(accentCollision.ok && prepareSkillPackage(accentCollision.entries)).toEqual({ ok: false, problem: "unsafe" })
+
     const dirCollision = readZip(
       buildZip([
         { name: "SKILL.md", data: skillDoc("alpha") },

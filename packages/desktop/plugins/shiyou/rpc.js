@@ -25,10 +25,4 @@ async function call(Server, id, method, input) {
     }
 }
 
-// The `data` list a GET of the app's own server answers with, or null.
-async function data(Server, path) {
-    const response = await Server.RequestAsync("GET", path, undefined, LOCAL);
-    return response.ok && response.json != null && Array.isArray(response.json.data) ? response.json.data : null;
-}
-
-module.exports = { call, data };
+module.exports = { call };

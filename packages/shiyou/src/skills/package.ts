@@ -66,7 +66,7 @@ export function prepareSkillPackage(entries: readonly ZipEntry[]): PackageResult
 
     if (!isSafeSkillFilePath(normalizedPath)) return { ok: false, problem: "unsafe" }
 
-    const lower = normalizedPath.toLowerCase()
+    const lower = fold(normalizedPath)
 
     if (seenLower.has(lower)) return { ok: false, problem: "unsafe" }
 
@@ -82,7 +82,7 @@ export function prepareSkillPackage(entries: readonly ZipEntry[]): PackageResult
   }
 
   // Reject archives where one entry is a file at the same path another entry uses as a directory.
-  if (files.some((file) => parentDirsLower.has(file.path.toLowerCase()))) return { ok: false, problem: "unsafe" }
+  if (files.some((file) => parentDirsLower.has(fold(file.path)))) return { ok: false, problem: "unsafe" }
 
   if (!skillBytes) return { ok: false, problem: "no-skill" }
 
@@ -107,6 +107,11 @@ export function prepareSkillPackage(entries: readonly ZipEntry[]): PackageResult
     files,
     variables: envCheck.variables,
   }
+}
+
+// Paths that are one file on macOS or Windows, which ignore case, and macOS also how an accent is composed.
+function fold(filePath: string) {
+  return filePath.normalize("NFC").toLowerCase()
 }
 
 function inspectEnv(

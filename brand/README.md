@@ -69,7 +69,8 @@ the app's own server.
 The desktop plugin has no pages of its own: it adds to OpenCode's Providers page and to the MCPs and Skills tabs of
 Extensions. OpenCode's plugin contract lets a plugin add a section only to Preferences and Servers, so shiyou adds
 three host pages to it (`page: "providers" | "mcps" | "skills"`) and `renderRow`, which draws controls at the end of
-one of the host's own rows. `renderActions` goes in the page's header. The host's side is
+one of the host's own rows. `renderActions` goes in the page's header, and `render` gets the rows' ids, so a section
+lists what the host's rows leave out. The host's side is
 `features/settings/src/pages/shiyou.rs` and `apps/desktop/src/plugin_host/ui/shiyou.rs`; the contract is
 `crates/opencode-plugin-spec/contract.json`, whose `shiyou:` entries need `cargo run -p opencode-plugin-spec --
 --write` after a sync that changes it. They are drawn only while Settings shows the app's own server.

@@ -258,10 +258,6 @@ fn plugin_page_view_impl(s: &App, p: &Pal, id: &str) -> Option<(String, String, 
 }
 
 fn plugin_sections_for_page_impl(s: &App, p: &Pal, page_id: &str) -> Vec<El> {
-    // shiyou: its sections on OpenCode's pages are about the app's own server.
-    if crate::plugin_host::shiyou::hidden(s, page_id) {
-        return Vec::new();
-    }
     let mut sections = crate::plugin_host::settings_pages(s, p, page_id);
     if page_id == "general" {
         updater_fallback::maybe_push(s, p, &mut sections);

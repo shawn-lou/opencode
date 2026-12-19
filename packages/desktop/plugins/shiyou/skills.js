@@ -69,15 +69,15 @@ function add(ctx) {
         });
     }
 
-    // Unpacks the zip; a skill that is here already is replaced once the user says so.
+    // Unpacks the zip; a skill that is here already is replaced once the user says so, and only that one.
     async function unpack(file) {
-        const first = await rpc.call(Server, RPC, "import", { file, replace: false });
+        const first = await rpc.call(Server, RPC, "import", { file });
         if (!first.ok || first.output.ok || first.output.problem !== "exists") {
             return first;
         }
         const name = first.output.id;
         const replace = await confirm(I18n.T("skills.replace", { name }), I18n.T("skills.replace.confirm", { name }), I18n.T("replace"));
-        return replace ? rpc.call(Server, RPC, "import", { file, replace: true }) : null;
+        return replace ? rpc.call(Server, RPC, "import", { file, replace: name }) : null;
     }
 
     async function pick() {
@@ -120,7 +120,7 @@ function add(ctx) {
 
     async function remove(skill) {
         const { name } = skill;
-        if (!(await confirm(I18n.T("skills.remove", { name }), I18n.T("skills.remove.confirm", { name }), I18n.T("remove")))) {
+        if (!(await confirm(I18n.T("skills.remove", { name }), I18n.T("skills.remove.confirm", { name }), I18n.T("delete")))) {
             return;
         }
         const result = await rpc.call(Server, RPC, "remove", { id: skill.id });
@@ -173,11 +173,11 @@ function add(ctx) {
             const skill = now.status === "ready" ? now.skills.find((item) => item.path === props.id) : undefined;
             return skill == null ? null : controls(skill);
         },
-        render: () => {
+        render: (_view, props) => {
             const now = current();
-            // A skill the server can't read, or that another one of the same name stands in front of, has no row of
-            // OpenCode's.
-            const left = now.status === "ready" ? now.skills.filter((item) => !item.listed) : [];
+            // A skill imported a moment ago, one the server can't read, or one behind another of the same name has no row
+            // of OpenCode's.
+            const left = now.status === "ready" ? now.skills.filter((item) => !props.rows.includes(item.path)) : [];
             return row.section(
                 I18n,
                 "skills",

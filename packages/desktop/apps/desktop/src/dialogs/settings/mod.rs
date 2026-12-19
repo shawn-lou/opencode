@@ -364,6 +364,10 @@ impl SettingsHost for App {
         crate::plugin_host::shiyou::header_actions(self, p, page_id)
     }
 
+    fn plugin_sections_under(&self, p: &Pal, page_id: &str, rows: &[String]) -> Vec<El> {
+        crate::plugin_host::shiyou::sections_under(self, p, page_id, rows)
+    }
+
     fn plugin_row(&self, p: &Pal, page_id: &str, row_id: &str) -> Option<El> {
         crate::plugin_host::shiyou::row(self, p, page_id, row_id)
     }

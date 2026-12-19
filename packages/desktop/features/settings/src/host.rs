@@ -279,6 +279,10 @@ pub trait SettingsHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback +
     fn plugin_header_actions(&self, _p: &Pal, _page_id: &str) -> Option<El> {
         None
     }
+    /// shiyou: plugins' sections under the rows of host page `page_id`, whose ids are `rows`.
+    fn plugin_sections_under(&self, _p: &Pal, _page_id: &str, _rows: &[String]) -> Vec<El> {
+        Vec::new()
+    }
     /// shiyou: what plugins draw at the end of row `row_id` of host page `page_id`.
     fn plugin_row(&self, _p: &Pal, _page_id: &str, _row_id: &str) -> Option<El> {
         None
