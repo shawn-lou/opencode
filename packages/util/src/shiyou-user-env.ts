@@ -66,7 +66,7 @@ export function shiyouServerPort(env: Record<string, string | undefined> = proce
 }
 
 /**
- * shiyou: the desktop also points OPENCODE_CONFIG at the providers file its Model providers settings page writes, and
+ * shiyou: the desktop also points OPENCODE_CONFIG at the providers file Settings › Providers writes, and
  * passes the user's own value in SHIYOU_USER_CONFIG (JSON, null for unset). The server reads OPENCODE_CONFIG when it
  * starts, after the XDG roots, so it calls this once it has: the terminals and tools it starts then see the user's
  * value, or an empty one, which OpenCode reads as unset.

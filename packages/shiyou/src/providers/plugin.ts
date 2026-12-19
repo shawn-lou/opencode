@@ -1,5 +1,5 @@
-// shiyou: a plugin for shiyou's bundled server that keeps the providers the user adds under Settings › Model providers
-// (the `shiyou-providers` desktop plugin). It registers the `shiyou.providers` RPC, which lists, saves and removes them
+// shiyou: a plugin for shiyou's bundled server that keeps the providers the user adds under Settings › Providers (the
+// desktop's `shiyou` plugin). It registers the `shiyou.providers` RPC, which lists, saves and removes them
 // in `shiyou-providers.json` and asks an API for its models. The desktop starts the server with OPENCODE_CONFIG pointing
 // at that file, so the server loads and watches it like any other config. The file is the only store, so API keys sit
 // there in plain text, readable only by the user (mode 0600).

@@ -1,5 +1,5 @@
 //! shiyou: what the app gives its own background server: folders apart from an installed OpenCode's
-//! (`opencode_kit::shiyou`), a port of its own, the providers file of Settings › Model providers, and
+//! (`opencode_kit::shiyou`), a port of its own, the providers file of Settings › Providers, and
 //! the plugins of `packages/shiyou`.
 
 #![forbid(unsafe_code)]
@@ -13,16 +13,17 @@ use opencode_kit::shiyou::{ROOTS, SERVER_PORT};
 /// terminals and tools it starts (`packages/util/src/shiyou-user-env.ts`).
 const USER_XDG: &str = "SHIYOU_USER_XDG";
 const USER_CONFIG: &str = "SHIYOU_USER_CONFIG";
-/// The port for a server the CLI starts by itself, such as when the Pairing page restarts it.
+/// The port for a server the CLI starts by itself, such as `opencode service start` does.
 const PORT: &str = "SHIYOU_SERVER_PORT";
 
 /// The plugins shiyou gives its server, by file name: they turn off OpenCode's sign-in and models,
-/// point the agent and Settings at the server's own config file, and keep the user's providers.
-/// `bun run build` in `packages/shiyou` makes them.
-const PLUGINS: [(&str, &str); 3] = [
+/// point the agent and Settings at the server's own config file, keep the user's providers, and import
+/// skills. `bun run build` in `packages/shiyou` makes them.
+const PLUGINS: [(&str, &str); 4] = [
     ("shiyou-hide-opencode.js", include_str!("../../../../../../../shiyou/dist-plugins/shiyou-hide-opencode.js")),
     ("shiyou-mcp-config.js", include_str!("../../../../../../../shiyou/dist-plugins/shiyou-mcp-config.js")),
     ("shiyou-providers.js", include_str!("../../../../../../../shiyou/dist-plugins/shiyou-providers.js")),
+    ("shiyou-skills.js", include_str!("../../../../../../../shiyou/dist-plugins/shiyou-skills.js")),
 ];
 
 fn root() -> Option<PathBuf> {

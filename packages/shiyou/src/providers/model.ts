@@ -1,4 +1,4 @@
-// shiyou: fork-only. The providers the user adds on the Model providers settings page, and the config document the
+// shiyou: fork-only. The providers the user adds on Settings › Providers, and the config document the
 // bundled server reads them from.
 //
 // The desktop starts its server with OPENCODE_CONFIG pointing at `shiyou-providers.json` in the server's own config

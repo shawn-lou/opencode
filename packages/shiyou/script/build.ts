@@ -12,6 +12,7 @@ export const PLUGINS = {
   "shiyou-hide-opencode.js": "src/hide-opencode/plugin.ts",
   "shiyou-mcp-config.js": "src/mcp/plugin.ts",
   "shiyou-providers.js": "src/providers/plugin.ts",
+  "shiyou-skills.js": "src/skills/plugin.ts",
 } as const
 
 export async function bundle(entry: string) {
