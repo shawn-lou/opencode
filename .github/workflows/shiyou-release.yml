@@ -4,17 +4,19 @@ run-name: "shiyou release ${{ github.ref_type == 'tag' && github.ref_name || inp
 # shiyou: fork-only. Builds this fork's CLI and the shiyou desktop client and publishes the macOS Apple Silicon DMG
 # and the Windows x64 installer as a GitHub Release of this repository, tagged shiyou-v<version>. It starts when a
 # push to dev changes the version in .github/shiyou/RELEASE, when a shiyou-v<version> tag is pushed, or from the
-# Actions tab. It uploads nowhere else and uses no secrets, so the installers are unsigned: the macOS app is ad-hoc
-# signed and not notarized.
+# Actions tab. The version's section of .github/shiyou/RELEASE_NOTES.md becomes the release's "What's new"; a push to
+# dev that changes the notes of the version already released only updates them. It uploads nowhere else and uses no
+# secrets, so the installers are unsigned: the macOS app is ad-hoc signed and not notarized.
 # Upstream's release.yml, which publishes to OpenCode's own channels, only runs in anomalyco/opencode.
 # The desktop bundles the CLI built here (packages/cli/dist), never a published OpenCode CLI, so the server stays
 # apart from an installed OpenCode (see brand/README.md).
 
 on:
-  # A new version in .github/shiyou/RELEASE on dev, or a pushed shiyou-v<version> tag, releases that commit.
+  # A new version in .github/shiyou/RELEASE on dev, or a pushed shiyou-v<version> tag, releases that commit. Changed
+  # notes of a released version update its GitHub Release.
   push:
     branches: [dev]
-    paths: [".github/shiyou/RELEASE"]
+    paths: [".github/shiyou/RELEASE", ".github/shiyou/RELEASE_NOTES.md"]
     tags: ["shiyou-v*"]
   workflow_dispatch:
     inputs:
@@ -63,6 +65,7 @@ jobs:
         name: Plan
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          BUILD_ONLY: ${{ inputs.build_only }}
         run: |
           base=$(node -p "require('./packages/cli/package.json').version")
           if [ "$GITHUB_REF_TYPE" = tag ]; then
@@ -75,12 +78,20 @@ jobs:
             echo "::error::Version must look like 1.2.3 or 1.2.3-rc.1, got '$version'"
             exit 1
           fi
+          # Before the long builds, not after them.
+          if [ "$BUILD_ONLY" != true ]; then
+            .github/shiyou/release-notes.sh "$version" <<< "## Downloads" > /dev/null
+          fi
           tag="shiyou-v$version"
           if [ "$GITHUB_REF_TYPE" != tag ] && git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
-            # A push that touches RELEASE without a new version has nothing to release.
+            # A push without a new version has nothing to release, but its notes may have changed.
             if [ "$GITHUB_EVENT_NAME" = push ]; then
-              echo "::notice::$tag is already released; nothing to do"
-              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::$tag is already released; only updating its notes"
+              {
+                echo "skip=true"
+                echo "version=$version"
+                echo "tag=$tag"
+              } >> "$GITHUB_OUTPUT"
               exit 0
             fi
             echo "::error::Tag $tag already exists; pick another version"
@@ -92,6 +103,31 @@ jobs:
             echo "base=$base"
             echo "tag=$tag"
           } >> "$GITHUB_OUTPUT"
+
+  # Updates "What's new" of a version that is already released and leaves the rest of its GitHub Release alone.
+  notes:
+    needs: plan
+    if: needs.plan.outputs.skip == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Update notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          gh release view "$TAG" --json body --jq .body > old.md
+          .github/shiyou/release-notes.sh "$VERSION" < old.md > notes.md
+          cat notes.md
+          gh release edit "$TAG" --notes-file notes.md
 
   # The checks upstream's check.yml and check-desktop.yml run on runners this fork doesn't have, and the tests of the
   # packages the fork changes.
@@ -230,6 +266,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
       - name: Download
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -244,7 +284,7 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
           BASE: ${{ needs.plan.outputs.base }}
         run: |
-          cat > notes.md << 'EOF'
+          cat > body.md << 'EOF'
           shiyou (识油) @VERSION@, built from @SHA@ (based on OpenCode @BASE@).
 
           ## Downloads
@@ -276,7 +316,8 @@ jobs:
           **Windows.** SmartScreen may show "Windows protected your PC". Click **More info → Run anyway**. The installer
           needs no administrator rights and installs shiyou for the current user.
           EOF
-          sed -i -e "s/@VERSION@/$VERSION/g" -e "s/@BASE@/$BASE/g" -e "s/@SHA@/$GITHUB_SHA/g" notes.md
+          sed -i -e "s/@VERSION@/$VERSION/g" -e "s/@BASE@/$BASE/g" -e "s/@SHA@/$GITHUB_SHA/g" body.md
+          .github/shiyou/release-notes.sh "$VERSION" < body.md > notes.md
           cat notes.md
       - name: Publish
         env:
