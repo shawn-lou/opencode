@@ -157,6 +157,12 @@ function add(ctx) {
         keywords: "provider api key model settings 提供商 模型",
         run: () => Layout.OpenSettings(PAGE),
     });
+
+    return {
+        openNew: () => open(null),
+        // Whether the page has shown since the plugin started.
+        seen: () => page.status !== "idle",
+    };
 }
 
 module.exports = { add };

@@ -1,7 +1,7 @@
 #:schema ../plugin.schema.json
 id = "shiyou"
 name = "shiyou"
-version = "1.1.0"
+version = "1.2.0"
 contract = "1.15"
-description = "Your own providers on Settings > Providers; MCP servers and skills on Settings > Extensions"
+description = "Your own providers on Settings > Providers, with a prompt while there is no model; MCP servers and skills on Settings > Extensions"
 entry = "init.js"

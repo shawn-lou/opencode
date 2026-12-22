@@ -274,8 +274,11 @@ fn settle_later(app: &mut App) {
 /// Whether built-in `id` has window-half work of its own to do from launch without a use (the
 /// updater's What's New check on a new version). Pairing's `Power.KeepAwake` lives in `app.js`
 /// and boots `app_half`-only via `first_screen`.
+///
+/// shiyou: its plugin looks once a launch whether the server has a model at all, and asks for one when
+/// not (`plugins/shiyou/setup.js`). It sleeps again after that like any other.
 pub(super) fn background(id: &str) -> bool {
-    id == "updater" && crate::updater::needs_whats_new()
+    id == "shiyou" || (id == "updater" && crate::updater::needs_whats_new())
 }
 
 /// Arms the single-flight `wasm32` deferred-boot timer via [`page_later::PageLater`].
