@@ -15,8 +15,21 @@ pub const SHIYOU: bool = true;
 /// (`apps/desktop/build.rs`).
 pub const EXCLUDED_PLUGINS: [&str; 3] = ["pairing", "updater", "usage"];
 
-/// The app's name with its Chinese one.
-pub const DISPLAY_NAME: &str = "shiyou (识油)";
+/// True while the interface is in Chinese, simplified or traditional, which calls the app 识油. The texts
+/// that name it follow the same rule (`brand/generate-strings.ts`).
+fn chinese() -> bool {
+    matches!(opencode_i18n::locale().id(), "zh" | "zht")
+}
+
+/// The app's name in the interface's language. Only for display: ids, folders and files stay `shiyou`.
+pub fn name() -> &'static str {
+    if chinese() { "识油" } else { "shiyou" }
+}
+
+/// The app's name where it introduces itself: beside its Chinese one, unless that is its name already.
+pub fn display_name() -> &'static str {
+    if chinese() { name() } else { "shiyou (识油)" }
+}
 
 /// The size the paths below are drawn in: the proportions of OpenCode's 234 by 42 wordmark, with the
 /// logo centred, so every place laid out for that one keeps its layout.
@@ -54,7 +67,7 @@ pub fn wordmark(p: &Pal, w: f32) -> El {
     // An icon's box is square and fits its drawing in the middle.
     el().key("shiyou-logo")
         .role("img")
-        .label(DISPLAY_NAME)
+        .label(display_name())
         .size(w, h)
         .clip_soft(0.0)
         .dir(rune::Direction::Ltr)

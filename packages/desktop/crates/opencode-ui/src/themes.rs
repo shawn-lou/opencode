@@ -119,6 +119,11 @@ fn asset_token_str<'a>(json: &'a str, dark: bool, key: &str) -> Option<&'a str> 
 }
 
 impl Info {
+    /// shiyou: the name to show. The default theme carries the app's, which follows the interface's language.
+    pub fn label(&self) -> &str {
+        if self.id == DEFAULT { crate::shiyou::name() } else { &self.name }
+    }
+
     #[cfg(target_arch = "wasm32")]
     fn is_pending(&self) -> bool {
         matches!(self.tokens, Tokens::Pending)

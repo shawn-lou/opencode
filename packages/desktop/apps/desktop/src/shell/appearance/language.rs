@@ -114,6 +114,9 @@ pub fn poll(s: &mut App, tx: &mut Tx) -> bool {
     crate::menubar::refresh();
     if s.window.is_settings() {
         tx.set_title(crate::view::settings_window_title());
+    } else {
+        // shiyou: the app's name follows the language.
+        tx.set_title(crate::launch::localized_window_title());
     }
     tx.invalidate_memos_by_prefix("");
     crate::plugin_host::services::locale_changed(s);

@@ -627,6 +627,9 @@ fn window_with_boot(mut w: Window, frame: Option<Frame>, boot: BootHandoff) -> W
                 s.workspace_panes.browser.host.set_message_waker(browser);
                 if s.window.is_settings() {
                     tx.set_title(crate::view::settings_window_title());
+                } else {
+                    // shiyou: the app's name follows the language.
+                    tx.set_title(crate::launch::localized_window_title());
                 }
                 crate::launch::ready(s, tx)
             })

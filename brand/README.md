@@ -31,7 +31,9 @@ preferred:
   and CLI, the OpenCode Go, Console and Zen services, and the trademark keeps the OpenCode name. Run it after an
   upstream sync: a test in `packages/shiyou` fails while the layer is out of date, and the script lists the strings that
   still say OpenCode.
-- Window titles, menus and the default theme's label use the name directly.
+- The name is "shiyou", and "识油" while the interface is in Chinese, simplified or traditional. The script follows that
+  rule for the catalogs; window titles, the About page and the default theme's label call `name()` in
+  `crates/opencode-ui/src/shiyou.rs`. Ids, folders, file names and the installed app's own name stay "shiyou".
 
 ## Removed from the app
 
