@@ -5,6 +5,7 @@ Release. Use `###` for headings inside a section, and keep each item on one line
 
 ## 2.6.6
 
+- This release is for Windows only. There is no macOS installer for 2.6.6, so Mac users stay on 2.6.5.
 - When there is no model to use yet, shiyou now shows a short setup popup with an **Add provider** button. It appears once each time the app opens until a model is set up.
 - The popup is in English and Simplified and Traditional Chinese. Other languages show English.
 
