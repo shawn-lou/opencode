@@ -3,6 +3,14 @@
 Each release needs a `## <version>` section here. `shiyou-release.yml` publishes it as "What's new" on the GitHub
 Release. Use `###` for headings inside a section, and keep each item on one line: GitHub shows line breaks in releases.
 
+## 2.6.5
+
+- shiyou no longer contacts OpenCode, Google or GitHub on its own.
+- Details for newly launched models now arrive with each shiyou update. Your configured providers are unaffected.
+- The built-in browser's engine now downloads the first time you open a page, so that first page takes longer on a fresh install.
+- Icons beside links in replies now come from the linked site itself, so a site without one shows no icon.
+- Git references (`references` with a `repository`) in a project's config are no longer downloaded. Local folder references still work.
+
 ## 2.6.4
 
 - Pairing and the preset providers are gone.
