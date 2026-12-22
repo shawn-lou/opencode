@@ -38,7 +38,7 @@ fn filtered_theme_ids(query: &str) -> Vec<String> {
         return list.iter().map(|t| t.id.clone()).collect();
     }
     list.iter()
-        .filter(|t| contains_fold(&t.name, &trimmed) || contains_fold(&t.id, &trimmed))
+        .filter(|t| contains_fold(t.label(), &trimmed) || contains_fold(&t.id, &trimmed))
         .map(|t| t.id.clone())
         .collect()
 }
@@ -326,7 +326,7 @@ fn popover_portals_inner(
             let name = themes_all
                 .iter()
                 .find(|t| &t.id == id)
-                .map_or_else(|| id.clone(), |t| t.name.clone());
+                .map_or_else(|| id.clone(), |t| t.label().to_owned());
             let selected = *id == committed_id;
             let active = *id == *active_id;
             let swatch = theme_swatch::resolve(id, p.dark, p);

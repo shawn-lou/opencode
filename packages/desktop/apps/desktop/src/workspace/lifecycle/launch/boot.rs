@@ -111,6 +111,12 @@ pub fn window_title() -> &'static str {
     option_env!("OPENCODE_RUNE_WINDOW_TITLE").unwrap_or(fallback)
 }
 
+/// shiyou: [`window_title`] with the app's name in the interface's language ("shiyou Dev", "识油 Dev"), for
+/// the window itself. The product keeps `window_title`, which names its files and logs.
+pub fn localized_window_title() -> String {
+    window_title().replace("shiyou", opencode_ui::shiyou::name())
+}
+
 /// The build's identity: its name, its app id (the Windows AppUserModelID, the uninstall
 /// entry's key and the single-instance pipe's name) and its own URL scheme, from the same
 /// environment the release workflows give every artifact of a build (the setup too).

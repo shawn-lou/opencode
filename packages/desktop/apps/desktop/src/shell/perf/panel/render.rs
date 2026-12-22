@@ -10,7 +10,7 @@ use rune_perf_monitor::ui::{
 };
 
 use super::super::{WindowPerf, process};
-use super::{PANEL_TITLE, PERF, PanelMode, SlotEdge, handle_action, perf_theme, residency};
+use super::{PERF, PanelMode, SlotEdge, handle_action, panel_title, perf_theme, residency};
 use crate::App;
 use crate::palette::Pal;
 
@@ -235,8 +235,9 @@ fn render_edge_inner(
         // published atomically inside `PerfPanelState` on `pub_rev` (zero duplicate cloning or
         // snapshot-frame skew).
         let attr = PerfAttribution { spans: &[], gauges: gauges_slice };
+        let title = panel_title();
         let card = PerfPanel::new(&slot.state)
-            .title(PANEL_TITLE)
+            .title(&title)
             .theme(theme)
             .attribution(attr)
             .export_enabled(true)

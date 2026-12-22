@@ -425,7 +425,7 @@ impl App {
     pub fn open_theme_menu(&mut self, tx: &mut Tx) {
         custom_themes::rescan_sync(self, tx);
         let themes = crate::themes::all();
-        let menu = Menu::picker(opencode_i18n::t!("settings.general.row.theme.title"), themes.iter().map(|t| (t.id.clone(), t.name.clone())), &themes[crate::themes::index(&self.settings.theme)].id);
+        let menu = Menu::picker(opencode_i18n::t!("settings.general.row.theme.title"), themes.iter().map(|t| (t.id.clone(), t.label().to_owned())), &themes[crate::themes::index(&self.settings.theme)].id);
         popup::open(self, menu, "theme-select", tx, |s: &mut App, picked, tx| {
             if let Some(id) = picked {
                 s.set_theme(id, tx);

@@ -10,6 +10,12 @@ import { Glob } from "bun"
 
 const NAME = "shiyou"
 
+/** The languages that call the app by its Chinese name, as `name()` in `crates/opencode-ui/src/shiyou.rs` has it. */
+const CHINESE = new Set(["zh", "zht"])
+
+/** Strings that quote the name as macOS shows it, which is the app bundle's in every language. */
+const QUOTED = new Set(["plugin.browser.signins.keychain"])
+
 const root = path.join(import.meta.dir, "..")
 const locales = path.join(root, "packages/desktop/crates/opencode-i18n/locales")
 const plugins = path.join(root, "packages/desktop/plugins")
@@ -98,12 +104,23 @@ async function merged(locale: string) {
   return all
 }
 
+/** `value` with shiyou's name for OpenCode's. Chinese sets no space between the name and the characters around it. */
+function rename(locale: string, key: string, value: string) {
+  if (!CHINESE.has(locale)) return value.replaceAll("OpenCode", NAME)
+
+  const quoted = QUOTED.has(key) ? value.replace(/(?<=[“「])OpenCode(?=[”」])/, NAME) : value
+
+  return quoted
+    .replaceAll("OpenCode", "识油")
+    .replace(/(?<=\p{Script=Han}) (?=识油)|(?<=识油) (?=\p{Script=Han})/gu, "")
+}
+
 /** shiyou's layer for one language: only the strings it changes. */
 export async function layer(locale: string) {
   const entries = Object.entries(await merged(locale)).flatMap(([key, value]): [string, string][] => {
     if (EMPTIED.has(key)) return [[key, ""]]
 
-    return ours(key) && value.includes("OpenCode") ? [[key, value.replaceAll("OpenCode", NAME)]] : []
+    return ours(key) && value.includes("OpenCode") ? [[key, rename(locale, key, value)]] : []
   })
 
   return Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)))

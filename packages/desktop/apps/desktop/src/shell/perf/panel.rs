@@ -279,7 +279,10 @@ pub fn dep_version(app: &App) -> u64 {
     pub_version(app)
 }
 
-const PANEL_TITLE: &str = "shiyou Performance";
+/// shiyou: the panel's title, with the app's name in the interface's language.
+fn panel_title() -> String {
+    [opencode_ui::shiyou::name(), " Performance"].concat()
+}
 const PREF_NS: &str = "opencode.global.dat";
 const PREF_KEY: &str = "perf.panel";
 
@@ -345,7 +348,7 @@ fn handle_action_inner(app: &mut App, action: PerfAction, tx: &mut Tx) {
                 let gauges = residency::memory_gauges(slot.current_allocator(), heap_live, res.map(|s| s.residency()));
                 let spans = slot.state.recent_host_spans();
                 let attr = PerfAttribution { spans: &spans, gauges: gauges.as_slice() };
-                let mut text = format_summary_text(Some(PANEL_TITLE), &snap, attr);
+                let mut text = format_summary_text(Some(&panel_title()), &snap, attr);
                 residency::append_summary(&mut text, res);
                 fast_paths::append_summary(&mut text, slot.state.fast_paths().as_ref());
                 let pose_tel = (slot.mode != PanelMode::Seeded)

@@ -34,7 +34,7 @@ pub(crate) fn pe_module_base() -> *const u8 {
     // SAFETY: `__ImageBase` is the linker-defined start symbol of the current PE module.
     &raw const __ImageBase
 }
-pub use boot::{Accepted, FIRST_PATIENCE, First, GRACE, Ready, defer, deferred, initial_server, window_title};
+pub use boot::{Accepted, FIRST_PATIENCE, First, GRACE, Ready, defer, deferred, initial_server, localized_window_title, window_title};
 #[cfg(not(target_arch = "wasm32"))]
 pub use boot::{apply_app_icon, head_start, instance_id, print_version_if_asked, product, unwind_check_if_asked, write_profile};
 

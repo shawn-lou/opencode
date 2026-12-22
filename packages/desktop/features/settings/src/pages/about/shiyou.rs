@@ -4,7 +4,7 @@
 
 use opencode_i18n::t;
 use opencode_ui::palette::Pal;
-use opencode_ui::shiyou::{DISPLAY_NAME, wordmark};
+use opencode_ui::shiyou::{display_name, wordmark};
 use rune::{El, col, text};
 
 use super::BODY;
@@ -43,7 +43,7 @@ pub(super) fn page(p: &Pal, version: El, notices: El) -> El {
                 .key("settings-about-intro")
                 .items_center()
                 .gap(14.0)
-                .child(line("name".into(), DISPLAY_NAME, p.text))
+                .child(line("name".into(), display_name(), p.text))
                 .child(version),
         )
         .child(
