@@ -116,6 +116,12 @@ and output limits. "Fetch model list" asks the API's `/models` for IDs to add.
   (`packages/util/src/shiyou-user-env.ts`) hands it back right after `packages/cli/src/server-process.ts` reads it, so
   terminals and tools the server starts never load shiyou's providers.
 
+While there is no model to use, as on a new install, a popup says so and opens Add provider (`setup.js` in the desktop
+plugin). It shows once each time the app runs, until the window's model list or shiyou's own server has a model, so a
+key the server finds in the environment counts too. The desktop starts a plugin it has seen before only at its first
+use; `background` in `apps/desktop/src/plugin_host/runtime/boot.rs` starts this one once after each launch for the
+check, which no plugin can ask for itself.
+
 ### MCP servers
 
 Because the server's global configuration lives in `<app data>/server/config/opencode/opencode.json(c)`, OpenCode's own
