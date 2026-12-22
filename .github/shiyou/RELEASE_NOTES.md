@@ -3,6 +3,11 @@
 Each release needs a `## <version>` section here. `shiyou-release.yml` publishes it as "What's new" on the GitHub
 Release. Use `###` for headings inside a section, and keep each item on one line: GitHub shows line breaks in releases.
 
+## 2.6.6
+
+- When there is no model to use yet, shiyou now shows a short setup popup with an **Add provider** button. It appears once each time the app opens until a model is set up.
+- The popup is in English and Simplified and Traditional Chinese. Other languages show English.
+
 ## 2.6.5
 
 - shiyou no longer contacts OpenCode, Google or GitHub on its own.
