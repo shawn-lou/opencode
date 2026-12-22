@@ -4,6 +4,7 @@ import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { Context, Effect, FiberHandle, Layer, Scope, Semaphore } from "effect"
 import { Reference } from "@opencode/schema/reference"
 import { Global } from "@opencode/util/global"
+import { startedByShiyou } from "@opencode/util/shiyou-user-env"
 import { Bus } from "./bus.js"
 import { Repository } from "./repository.js"
 import { RepositoryCache } from "./repository-cache.js"
@@ -57,6 +58,8 @@ const layer = Layer.effect(
           ...(source.hidden === undefined ? {} : { hidden: source.hidden }),
         }
         if (source.type === "local") return [Info.make({ ...info, path: source.path })]
+        // shiyou: the desktop's server lists no Git reference, so it never clones or fetches one by itself.
+        if (startedByShiyou()) return []
         const repository = Repository.parse(source.repository)
         if (!repository || !Repository.isRemote(repository)) return []
         if (source.branch) {
