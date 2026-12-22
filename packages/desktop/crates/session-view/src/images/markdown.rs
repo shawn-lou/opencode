@@ -369,7 +369,13 @@ impl MdStore {
     /// local hosts, and until it loads.
     pub fn favicon(&self, url: &str) -> Option<Pixels> {
         let host = favicon_host(url)?;
-        let image = self.get(Source::Web(format!("https://www.google.com/s2/favicons?domain={}&sz=32", percent_encode(&host))), FAVICON_MAX_PT)?;
+        // shiyou: asks the site itself, as `site_icon` does, so no link's host goes to Google.
+        let source = if opencode_ui::shiyou::SHIYOU {
+            Source::Web(format!("https://{host}/favicon.ico"))
+        } else {
+            Source::Web(format!("https://www.google.com/s2/favicons?domain={}&sz=32", percent_encode(&host)))
+        };
+        let image = self.get(source, FAVICON_MAX_PT)?;
         (image.is_ready() && image.error().is_none() && image.size().is_some_and(|[w, _]| w > 0)).then(|| image.pixels().clone())
     }
 

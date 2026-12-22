@@ -14,6 +14,10 @@ use crate::transport::{
     is_sock_preserved, spawn_and_attach, try_attach_existing, wire_stream,
 };
 
+/// shiyou: this crate doesn't depend on `opencode-ui`, so it keeps its own copy of the fork's switch
+/// (`opencode_ui::shiyou::SHIYOU`).
+const SHIYOU: bool = true;
+
 impl BrowserHost {
     /// Nothing is looked for until a page needs the engine (`EngineStatus::Unchecked`), unless
     /// this build has no engine source, trust rule or binary override at all (`Fault::NotPublished`).
@@ -174,6 +178,11 @@ impl BrowserHost {
     /// downloads beside it, quietly, for its next start. Once a run; before that page, a launch
     /// that found its engine installed asked the source nothing.
     pub(crate) fn check_for_update_once(&mut self) {
+        // shiyou: never asks the source for a newer engine by itself. A build that can't use the
+        // installed one still downloads what it needs when a page opens (`Mode::Urgent`).
+        if SHIYOU {
+            return;
+        }
         let has_tabs = !self.tabs.is_empty();
         if !self.update_check.is_pending() || !has_tabs {
             return;

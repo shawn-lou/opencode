@@ -54,6 +54,20 @@ its free models ("OpenCode Free"), and the providers a Console workspace adds. T
 `shiyou.hide-opencode` (`packages/shiyou/src/hide-opencode`) removes those integrations and providers from shiyou's own
 server, so no list in the app shows them and the server never falls back to a free OpenCode model.
 
+shiyou also asks no outside service anything by itself:
+
+- The server keeps to the model catalog bundled at build time: it never fetches `models.opencode.ai` (at start and
+  every 5 minutes in OpenCode). A server started by the desktop has `SHIYOU_SERVER_PORT`, which
+  `packages/cli/src/server-process.ts` reads. Model details for new models arrive with the next shiyou release.
+- The browser engine downloads from `opencode.ai/update` only when a browser page needs it, never quietly after launch,
+  and a page never checks for a newer one (`workspace/lifecycle/launch/mod.rs`, `crates/browser-pane/src/sidecar.rs`).
+  So the first page on a fresh install waits for the download.
+- A link's icon in a reply comes from the site itself (`https://<host>/favicon.ico`), not Google's favicon service
+  (`crates/session-view/src/images/markdown.rs`), as the Sources tiles already did. A site without one shows none.
+
+What still goes out does so because the user did something: a provider, MCP server, web search or fetch, a browser
+page, an Office preview (its engine and CJK fonts), an SSH or WSL server, a plugin or reference named in config.
+
 ## The server plugins
 
 `packages/shiyou` holds four plugins for shiyou's server. `bun run build` there bundles each into one file in

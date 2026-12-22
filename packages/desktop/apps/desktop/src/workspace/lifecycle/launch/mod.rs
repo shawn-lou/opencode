@@ -567,7 +567,8 @@ fn engine_fetch(s: &mut App) {
     if (waiting(s) && !late) || !input_ready { return; }
     s.launch.engine_fetch = EngineFetch::Asked;
     crate::surfaces::browser::cookie_import::sweep_left_copies();
-    if !s.use_mock_browser() && s.plugins.plugin_available(crate::surfaces::browser::PLUGIN) {
+    // shiyou: never downloads the browser engine by itself; the first page that needs it does.
+    if !opencode_ui::shiyou::SHIYOU && !s.use_mock_browser() && s.plugins.plugin_available(crate::surfaces::browser::PLUGIN) {
         s.workspace_panes.browser.host.fetch_in_background();
     }
 }
