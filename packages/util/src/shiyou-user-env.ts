@@ -25,6 +25,11 @@ export function shiyouServerEnv(): Readonly<Record<string, string>> {
   return launched
 }
 
+/** shiyou: whether the shiyou desktop started this process, which `restoreUserXdg` saw when the roots were read. */
+export function startedByShiyou() {
+  return USER_XDG in launched
+}
+
 export function restoreUserXdg(env: Record<string, string | undefined> = process.env) {
   const saved = env[USER_XDG]
 

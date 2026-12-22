@@ -65,8 +65,13 @@ shiyou also asks no outside service anything by itself:
 - A link's icon in a reply comes from the site itself (`https://<host>/favicon.ico`), not Google's favicon service
   (`crates/session-view/src/images/markdown.rs`), as the Sources tiles already did. A site without one shows none.
 
+- Git references a config names (`references` with a `repository`) are left out of the list, so the server never
+  clones them or fetches them every day (`packages/core/src/reference.ts`; `startedByShiyou` in
+  `packages/util/src/shiyou-user-env.ts`). References to a local folder stay. A plugin can't do this: the server
+  starts cloning as soon as a project's config loads, before plugins have loaded.
+
 What still goes out does so because the user did something: a provider, MCP server, web search or fetch, a browser
-page, an Office preview (its engine and CJK fonts), an SSH or WSL server, a plugin or reference named in config.
+page, an Office preview (its engine and CJK fonts), an SSH or WSL server, a plugin named in config.
 
 ## The server plugins
 
