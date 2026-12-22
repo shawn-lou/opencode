@@ -3,6 +3,12 @@
 Each release needs a `## <version>` section here. `shiyou-release.yml` publishes it as "What's new" on the GitHub
 Release. Use `###` for headings inside a section, and keep each item on one line: GitHub shows line breaks in releases.
 
+## 2.6.7
+
+- In Simplified and Traditional Chinese, the app now calls itself 识油 in its text, window titles and About page. The installed app, its files and its data folder are still named "shiyou".
+- On a Mac, some Chinese texts ask you to allow 识油 in System Settings, where the list still shows it as "shiyou".
+- Mac users coming from 2.6.5 also get the setup popup from the Windows-only 2.6.6: when there is no model to use yet, shiyou shows it once each time the app opens, with an **Add provider** button.
+
 ## 2.6.6
 
 - This release is for Windows only. There is no macOS installer for 2.6.6, so Mac users stay on 2.6.5.
