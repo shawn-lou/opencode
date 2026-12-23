@@ -3,6 +3,15 @@
 Each release needs a `## <version>` section here. `shiyou-release.yml` publishes it as "What's new" on the GitHub
 Release. Use `###` for headings inside a section, and keep each item on one line: GitHub shows line breaks in releases.
 
+## 2.6.8
+
+- The image and video generation tools now stay hidden until you configure a model of that kind. Before, shiyou could offer them because of a provider ID such as `openai` or a key in your environment, then call a model your API does not serve. List the model under its provider in a config file, or name it in `experimental.image_generate.model` or `experimental.video_generate.model`.
+
+### New for Mac users since 2.6.5
+
+- When there is no model to use yet, shiyou shows a short setup popup with an **Add provider** button. It appears once each time the app opens until a model is set up. The popup is in English and Simplified and Traditional Chinese; other languages show English.
+- In Simplified and Traditional Chinese, the app now calls itself 识油 in its text, window titles and About page. The installed app, its files and its data folder are still named "shiyou".
+
 ## 2.6.7
 
 - This release is for Windows only. There is no macOS installer for 2.6.7, so Mac users stay on 2.6.5.
