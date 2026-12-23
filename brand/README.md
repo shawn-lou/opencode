@@ -48,6 +48,12 @@ preferred:
   instead. A preset provider that is connected already, or that the server finds a key for in the environment, stays
   listed and can be disconnected. Another computer's server keeps OpenCode's page.
 - The browser app: the CLI is built with `--skip-web-ui`, so shiyou's server has no page to open in a browser.
+- The `generate_image` and `generate_video` tools, until the user configures an image or video model: one listed under
+  its provider in a config file (`"type": "image"` or `"video"` for a model the catalog doesn't know), or named in
+  `experimental.image_generate.model` or `experimental.video_generate.model`. OpenCode offers the tools for the
+  catalog's models too, which come along with a key in the environment or a custom provider whose ID is a catalog one,
+  such as `openai`. The check is in `packages/core/src/tool/plugin/explicit-models.ts`: a plugin can't read which
+  models the config names.
 
 ## OpenCode's own services are off
 
