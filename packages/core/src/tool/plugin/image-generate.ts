@@ -27,6 +27,7 @@ import { SessionSchema } from "../../session/schema.js"
 import { VideoGeneration } from "../../video-generation.js"
 import { collectBoundedResponseBody } from "../http-body.js"
 import { startedHint, waitOffered } from "../wait-guidance.js"
+import { offeredModels } from "./explicit-models.js"
 
 export const name = "generate_image"
 export const MAX_INPUT_BYTES = 20 * 1024 * 1024
@@ -110,12 +111,17 @@ export const Plugin = {
     const models = yield* Model.Service
     const permission = yield* Permission.Service
 
+    // shiyou: only image models the user configured, see explicit-models.ts.
+    const offered = Effect.gen(function* () {
+      return offeredModels(yield* models.available(["image"]), yield* config.entries(), "image_generate")
+    })
+
     const resolveModel = Effect.fn("ImageGenerateTool.resolveModel")(function* (
       input: string | undefined,
       sessionID: SessionSchema.ID,
       images: boolean,
     ) {
-      const available = yield* models.available(["image"])
+      const available = yield* input ? models.available(["image"]) : offered
       if (!input) {
         // A configured default is a preference: when it can't serve this call, pick automatically and say so.
         const configured = configuredModel(yield* config.entries())
@@ -268,7 +274,7 @@ export const Plugin = {
 
     // Registered only while an image model is available, re-evaluated whenever the catalog changes.
     // Subscribing before the first read keeps a change in between from being missed.
-    const wanted = models.available(["image"]).pipe(Effect.map((available) => available.length > 0))
+    const wanted = offered.pipe(Effect.map((available) => available.length > 0))
     let enabled = false
     const refresh = wanted.pipe(
       Effect.flatMap((next) => {
@@ -277,7 +283,8 @@ export const Plugin = {
         return ctx.tool.reload()
       }),
     )
-    yield* ctx.event.subscribe({ types: ["model.updated"] }).pipe(
+    // shiyou: a config change alone can name an image model, so it re-evaluates too.
+    yield* ctx.event.subscribe({ types: ["model.updated", "config.updated"] }).pipe(
       Stream.runForEach(() => refresh),
       Effect.forkScoped({ startImmediately: true }),
     )
