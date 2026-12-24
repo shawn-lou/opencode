@@ -1,0 +1,2 @@
+This skill ships with shiyou. It comes from https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills/engineering/domain-modeling
+License: MIT License. Its terms are in this folder.

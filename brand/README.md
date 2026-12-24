@@ -79,14 +79,16 @@ shiyou also asks no outside service anything by itself:
   starts cloning as soon as a project's config loads, before plugins have loaded.
 
 What still goes out does so because the user did something: a provider, MCP server, web search or fetch, a browser
-page, an Office preview (its engine and CJK fonts), an SSH or WSL server, a plugin named in config.
+page, an Office preview (its engine and CJK fonts), an SSH or WSL server, a plugin named in config, a bundled skill at
+work (Impeccable downloads its engine from GitHub at its first use).
 
 ## The server plugins
 
 `packages/shiyou` holds four plugins for shiyou's server. `bun run build` there bundles each into one file in
 `dist-plugins`, which is committed: the desktop embeds the files and copies them into
 `<app data>/server/config/opencode/plugins/` each time it starts the server
-(`apps/desktop/src/workspace/servers/sidecar/shiyou.rs`). A test fails when a bundle is older than its source.
+(`apps/desktop/src/workspace/servers/sidecar/shiyou.rs`). A test fails when a bundle is older than its source. A fifth
+file there, `shiyou-skill-creator.js`, is another project's plugin (see "Bundled skills").
 
 The desktop plugin talks to them over three RPCs, `shiyou.providers`, `shiyou.mcp-config` and `shiyou.skills`, always on
 the app's own server.
@@ -166,6 +168,31 @@ a project, `~/.claude` or `~/.agents` belong to other tools too.
   folder, or naming a path inside it (a hook on the server's `shell` `create.before`). Other commands don't get them, so
   two skills can use the same name. When the agent loads the skill, it is told which variables are set, never their
   values.
+
+### Bundled skills
+
+shiyou ships open source skills: Anthropic's docx, pptx, xlsx and pdf, opencode-skill-creator, Chrome's Modern Web
+Guidance, Superpowers, Matt Pocock's skills, Impeccable, Archify, Cloudflare's security audit and MinerU. They are in
+`packages/shiyou/skills`, one folder each, with their license and a `SOURCE.txt` that names the exact version and what
+shiyou changed. `script/skills-sources.ts` lists the versions and the changes. To update a skill, change its version
+there and run `bun run skills` in `packages/shiyou`, which writes the whole folder again; it fails when a change no
+longer finds its place. Never edit the folder by hand.
+
+- Both package scripts in `.github/shiyou` copy the folder beside the CLI. The desktop names it in `SHIYOU_SKILLS` when
+  it starts the server, and `shiyou.skills` adds the skills from there (`packages/shiyou/src/skills/bundled.ts`), where
+  they are installed. A skill of the user's with the same ID, in any place the server reads, is used instead.
+- What the skills need is not included: Python, Node.js, LibreOffice, Pandoc, Poppler, MinerU, Impeccable's engine. The
+  Office, PDF, MinerU and Impeccable skills tell the agent to ask before it installs or downloads it.
+- Usage reports, update checks and remote images of their tools are off: `shiyou.skills` sets each tool's own variable
+  for shell commands, unless the user has set it. Modern Web Guidance reads its guides from its folder instead of
+  running its npm package.
+- `using-superpowers` starts only when the user asks for it, since it makes the agent look for a skill before every
+  answer.
+- opencode-skill-creator's skill calls tools of its own plugin. `script/skill-creator.ts` builds that plugin from its
+  source into `dist-plugins`, without its update check, and has its evaluations run on shiyou's server.
+- Left out for its license: Archify's Vue.js logo, which allows no commercial use. MinerU's license adds terms to Apache
+  2.0: above 100 million monthly users or USD 20 million monthly revenue it needs a commercial license, and an online
+  service has to say it uses MinerU.
 
 ## Identity
 

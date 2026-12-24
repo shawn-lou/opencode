@@ -1,16 +1,22 @@
 // Generated from packages/shiyou/src/skills/plugin.ts by `bun run build` in packages/shiyou. Do not edit.
 
 // src/skills/plugin.ts
-import { lstat, mkdir, readdir, readFile, realpath, rename, rm, rmdir, stat, unlink, writeFile } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
+import { lstat, mkdir, readdir, readFile as readFile2, realpath, rename, rm, rmdir, stat, unlink, writeFile } from "node:fs/promises";
+import os2 from "node:os";
+import path2 from "node:path";
 import { fileURLToPath } from "node:url";
-import { Option, Schema } from "effect";
+import { Option, Schema as Schema2 } from "effect";
 
 // src/json.ts
 function json(value) {
   return JSON.parse(JSON.stringify(value));
 }
+
+// src/skills/bundled.ts
+import { readFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { Schema } from "effect";
 
 // src/skills/env.ts
 var ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -121,6 +127,53 @@ function names(command, target) {
       return true;
   }
   return false;
+}
+
+// src/skills/bundled.ts
+var decodeIndex = Schema.decodeUnknownPromise(Schema.fromJsonString(Schema.Array(Schema.Struct({
+  id: Schema.String.pipe(Schema.brand("Skill.ID")),
+  name: Schema.String.pipe(Schema.brand("Skill.Name")),
+  description: Schema.String,
+  autoinvoke: Schema.optionalKey(Schema.Boolean)
+}))));
+var absolute = Schema.decodeUnknownSync(Schema.String.pipe(Schema.brand("AbsolutePath")));
+var GLOBAL_SKILLS = "~/.config/opencode/skills";
+var VARIABLES = [
+  { name: "ARCHIFY_UPDATE_CHECK_DISABLED" },
+  { name: "IMPECCABLE_NO_UPDATE_CHECK" },
+  { name: "MINERU_TELEMETRY_DISABLED" },
+  { name: "SUPERPOWERS_DISABLE_TELEMETRY" },
+  { name: "DO_NOT_TRACK", folder: "impeccable" },
+  { name: "PYTHONDONTWRITEBYTECODE", folder: "." }
+];
+async function addBundledSkills(ctx, userSkills) {
+  const root = process.env.SHIYOU_SKILLS;
+  if (!root)
+    return;
+  const skills = await readBundledSkills(root, userSkills);
+  const context = { platform: process.platform, home: os.homedir() };
+  await ctx.skill.transform((editor) => {
+    for (const skill of skills)
+      if (!editor.get(skill.id))
+        editor.add(skill);
+  });
+  await ctx.shell.hook("create.before", (event) => {
+    for (const { name, folder } of VARIABLES)
+      if (!folder || commandTargetsFolder(event, path.join(root, folder), context))
+        event.env[name] ??= "1";
+  });
+}
+async function readBundledSkills(folder, userSkills) {
+  const index = await decodeIndex(await readFile(path.join(folder, "index.json"), "utf8"));
+  return Promise.all(index.map(async (skill) => {
+    const file = path.join(folder, skill.id, "SKILL.md");
+    const text = await readFile(file, "utf8");
+    return {
+      ...skill,
+      path: absolute(file),
+      content: text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").replaceAll(GLOBAL_SKILLS, () => userSkills)
+    };
+  }));
 }
 
 // src/skills/package.ts
@@ -508,7 +561,7 @@ function isIgnoredPath(segments) {
 }
 
 // src/skills/plugin.ts
-var schema = Schema.toStandardSchemaV1;
+var schema = Schema2.toStandardSchemaV1;
 var IMPORT_PROBLEMS = [
   "unreadable",
   "not-zip",
@@ -522,47 +575,47 @@ var IMPORT_PROBLEMS = [
   "exists",
   "occupied"
 ];
-var SkillItem = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  path: Schema.String,
-  variables: Schema.Array(Schema.String),
-  problem: Schema.optional(Schema.Struct({ line: Schema.Int }))
+var SkillItem = Schema2.Struct({
+  id: Schema2.String,
+  name: Schema2.String,
+  path: Schema2.String,
+  variables: Schema2.Array(Schema2.String),
+  problem: Schema2.optional(Schema2.Struct({ line: Schema2.Int }))
 });
-var ImportResult = Schema.Union([
-  Schema.Struct({
-    ok: Schema.Literal(true),
-    id: Schema.String,
-    name: Schema.String,
-    variables: Schema.Array(Schema.String)
+var ImportResult = Schema2.Union([
+  Schema2.Struct({
+    ok: Schema2.Literal(true),
+    id: Schema2.String,
+    name: Schema2.String,
+    variables: Schema2.Array(Schema2.String)
   }),
-  Schema.Struct({
-    ok: Schema.Literal(false),
-    problem: Schema.Literals(IMPORT_PROBLEMS),
-    id: Schema.optional(Schema.String),
-    line: Schema.optional(Schema.Int)
+  Schema2.Struct({
+    ok: Schema2.Literal(false),
+    problem: Schema2.Literals(IMPORT_PROBLEMS),
+    id: Schema2.optional(Schema2.String),
+    line: Schema2.optional(Schema2.Int)
   })
 ]);
 var SkillsRpc = {
   id: "shiyou.skills",
   methods: {
     list: {
-      input: schema(Schema.Struct({})),
-      output: schema(Schema.Struct({ folder: Schema.String, skills: Schema.Array(SkillItem) }))
+      input: schema(Schema2.Struct({})),
+      output: schema(Schema2.Struct({ folder: Schema2.String, skills: Schema2.Array(SkillItem) }))
     },
     import: {
-      input: schema(Schema.Struct({ file: Schema.String, replace: Schema.optional(Schema.String) })),
+      input: schema(Schema2.Struct({ file: Schema2.String, replace: Schema2.optional(Schema2.String) })),
       output: schema(ImportResult)
     },
     remove: {
-      input: schema(Schema.Struct({ id: Schema.String })),
-      output: schema(Schema.Struct({}))
+      input: schema(Schema2.Struct({ id: Schema2.String })),
+      output: schema(Schema2.Struct({}))
     }
   },
   events: {}
 };
-var directory = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-var skillsFolder = path.join(directory, "skills");
+var directory = path2.dirname(path2.dirname(fileURLToPath(import.meta.url)));
+var skillsFolder = path2.join(directory, "skills");
 var queue = { tail: Promise.resolve() };
 var plugin = {
   id: "shiyou.skills",
@@ -577,6 +630,7 @@ var plugin = {
         return;
       });
     });
+    await addBundledSkills(ctx, skillsFolder).catch((error) => console.error("shiyou: could not load the skills that ship with it:", error));
     await ctx.tool.hook("execute.after", async (event) => {
       if (event.tool !== "skill" || event.status !== "completed")
         return;
@@ -608,14 +662,14 @@ async function listSkills(ctx) {
   const serverPaths = await serverSkillPaths(ctx);
   const items = [];
   for (const id of entries) {
-    const folder = path.join(skillsFolder, id);
-    const skillFile = path.join(folder, "SKILL.md");
+    const folder = path2.join(skillsFolder, id);
+    const skillFile = path2.join(folder, "SKILL.md");
     const skillText = await readExistingFile(skillFile);
     if (skillText === undefined)
       continue;
     const frontmatter = parseFrontmatter(skillText);
     const name = frontmatter?.name || id;
-    const env = await readSkillEnv(path.join(folder, "env.json"));
+    const env = await readSkillEnv(path2.join(folder, "env.json"));
     const real = await canonicalPath(skillFile);
     const listedPath = real ? serverPaths.get(real) : undefined;
     items.push(json({
@@ -639,7 +693,7 @@ async function serverSkillPaths(ctx) {
   return paths;
 }
 async function importSkill(file, replace) {
-  if (!path.isAbsolute(file))
+  if (!path2.isAbsolute(file))
     return { ok: false, problem: "unreadable" };
   const info = await stat(file).catch(() => {
     return;
@@ -648,7 +702,7 @@ async function importSkill(file, replace) {
     return { ok: false, problem: "unreadable" };
   if (info.size > DEFAULT_LIMITS.archiveBytes)
     return { ok: false, problem: "too-large" };
-  const bytes = await readFile(file).catch(() => {
+  const bytes = await readFile2(file).catch(() => {
     return;
   });
   if (!bytes)
@@ -662,22 +716,22 @@ async function importSkill(file, replace) {
       return { ok: false, problem: "env", line: pkg.line };
     return { ok: false, problem: pkg.problem };
   }
-  const target = path.join(skillsFolder, pkg.id);
+  const target = path2.join(skillsFolder, pkg.id);
   const existing = await entryExists(target);
   const oldPath = existing ? await actualEntryPath(pkg.id) : undefined;
-  if (oldPath && await readExistingFile(path.join(oldPath, "SKILL.md")) === undefined)
+  if (oldPath && await readExistingFile(path2.join(oldPath, "SKILL.md")) === undefined)
     return { ok: false, problem: "occupied", id: pkg.id };
   if (oldPath && replace !== pkg.id)
     return { ok: false, problem: "exists", id: pkg.id };
   const token = crypto.randomUUID();
-  const staging = path.join(skillsFolder, `.import-${token}`);
-  const backup = path.join(skillsFolder, `.replace-${token}`);
+  const staging = path2.join(skillsFolder, `.import-${token}`);
+  const backup = path2.join(skillsFolder, `.replace-${token}`);
   await mkdir(staging, { recursive: true });
   try {
     for (const entry of pkg.files) {
-      const dest = path.join(staging, ...entry.path.split("/"));
+      const dest = path2.join(staging, ...entry.path.split("/"));
       const mode = entry.path === "env.json" ? 384 : entry.executable ? 493 : 420;
-      await mkdir(path.dirname(dest), { recursive: true });
+      await mkdir(path2.dirname(dest), { recursive: true });
       await writeFile(dest, entry.bytes, { mode });
     }
     if (oldPath)
@@ -703,13 +757,13 @@ async function removeSkill(id) {
   const entries = await readdir(skillsFolder).catch(() => []);
   if (!entries.includes(id))
     return {};
-  const target = path.join(skillsFolder, id);
+  const target = path2.join(skillsFolder, id);
   const linkInfo = await lstat(target).catch(() => {
     return;
   });
   if (!linkInfo)
     return {};
-  const manifest = await stat(path.join(target, "SKILL.md")).catch(() => {
+  const manifest = await stat(path2.join(target, "SKILL.md")).catch(() => {
     return;
   });
   if (!manifest?.isFile())
@@ -726,21 +780,21 @@ async function injectSkillEnv(event) {
   const entries = await readSkillEntries();
   if (entries.length === 0)
     return;
-  const home = os.homedir();
+  const home = os2.homedir();
   const context = { platform: process.platform, home };
   const input = { command: event.command, cwd: await realpath(event.cwd).catch(() => event.cwd) };
-  const inHome = path.relative(await realpath(home).catch(() => home), skillsFolder);
-  const roots = inHome.startsWith("..") || path.isAbsolute(inHome) ? [skillsFolder] : [skillsFolder, path.join(home, inHome)];
+  const inHome = path2.relative(await realpath(home).catch(() => home), skillsFolder);
+  const roots = inHome.startsWith("..") || path2.isAbsolute(inHome) ? [skillsFolder] : [skillsFolder, path2.join(home, inHome)];
   for (const id of entries) {
-    const folder = path.join(skillsFolder, id);
-    if (!roots.some((root) => commandTargetsFolder(input, path.join(root, id), context)))
+    const folder = path2.join(skillsFolder, id);
+    if (!roots.some((root) => commandTargetsFolder(input, path2.join(root, id), context)))
       continue;
-    const manifest = await stat(path.join(folder, "SKILL.md")).catch(() => {
+    const manifest = await stat(path2.join(folder, "SKILL.md")).catch(() => {
       return;
     });
     if (!manifest?.isFile())
       continue;
-    const text = await readFile(path.join(folder, "env.json"), "utf8").catch(() => {
+    const text = await readFile2(path2.join(folder, "env.json"), "utf8").catch(() => {
       return;
     });
     if (text === undefined)
@@ -750,16 +804,16 @@ async function injectSkillEnv(event) {
       applyEnv(event.env, parsed.variables, context.platform);
   }
 }
-var decodeLoaded = Schema.decodeUnknownOption(Schema.Struct({ directory: Schema.String }));
+var decodeLoaded = Schema2.decodeUnknownOption(Schema2.Struct({ directory: Schema2.String }));
 async function variablesNote(output) {
   const loaded = decodeLoaded(output);
   if (Option.isNone(loaded))
     return;
-  const id = path.relative(skillsFolder, await realpath(loaded.value.directory));
+  const id = path2.relative(skillsFolder, await realpath(loaded.value.directory));
   if (!isPlainFolderName(id))
     return;
-  const folder = path.join(skillsFolder, id);
-  const { variables } = await readSkillEnv(path.join(folder, "env.json"));
+  const folder = path2.join(skillsFolder, id);
+  const { variables } = await readSkillEnv(path2.join(folder, "env.json"));
   if (variables.length === 0)
     return;
   return `shiyou sets these environment variables from this skill's env.json for every shell command that runs in \`${folder}\` or names a path inside it: ${variables.map((name) => `\`${name}\``).join(", ")}. Use that absolute path in commands, and don't read or print env.json.`;
@@ -769,7 +823,7 @@ function isPlainFolderName(id) {
     return false;
   if (id.includes("/") || id.includes("\\") || id.includes("\x00"))
     return false;
-  return path.dirname(path.join(skillsFolder, id)) === skillsFolder;
+  return path2.dirname(path2.join(skillsFolder, id)) === skillsFolder;
 }
 async function readSkillEntries() {
   const names = await readdir(skillsFolder).catch((error) => {
@@ -780,14 +834,14 @@ async function readSkillEntries() {
   return names.filter((name) => !name.startsWith(".")).toSorted((a, b) => a.localeCompare(b));
 }
 async function readExistingFile(file) {
-  return readFile(file, "utf8").catch((error) => {
+  return readFile2(file, "utf8").catch((error) => {
     if (error.code === "ENOENT" || error.code === "ENOTDIR" || error.code === "EISDIR")
       return;
     throw error;
   });
 }
 async function readSkillEnv(file) {
-  const result = await readFile(file, "utf8").then((text) => ({ status: "ok", text }), (error) => error.code === "ENOENT" ? { status: "missing" } : { status: "unreadable" });
+  const result = await readFile2(file, "utf8").then((text) => ({ status: "ok", text }), (error) => error.code === "ENOENT" ? { status: "missing" } : { status: "unreadable" });
   if (result.status === "missing")
     return { variables: [] };
   if (result.status === "unreadable")
@@ -806,9 +860,9 @@ async function actualEntryPath(id) {
   const names = await readdir(skillsFolder).catch(() => []);
   const exact = names.find((name) => name === id);
   if (exact)
-    return path.join(skillsFolder, exact);
+    return path2.join(skillsFolder, exact);
   const match = names.find((name) => name.toLowerCase() === id.toLowerCase());
-  return path.join(skillsFolder, match ?? id);
+  return path2.join(skillsFolder, match ?? id);
 }
 async function canonicalPath(file) {
   const real = await realpath(file).catch(() => {

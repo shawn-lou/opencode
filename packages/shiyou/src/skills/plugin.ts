@@ -4,6 +4,8 @@
 // `env.json` variables into shell commands that target that skill's folder, and tells the agent about them when it loads
 // the skill: which ones are set, and which absolute path triggers them.
 //
+// It also adds the skills that ship with shiyou (`bundled.ts`).
+//
 // `bun run build` bundles this file; the desktop copies the bundle into the server's plugins folder each time it
 // starts the server, so edits made there are replaced.
 
@@ -14,6 +16,7 @@ import { fileURLToPath } from "node:url"
 import { Option, Schema } from "effect"
 import type { Plugin } from "@opencode/plugin"
 import { json } from "../json"
+import { addBundledSkills } from "./bundled"
 import { applyEnv, commandTargetsFolder, parseEnv } from "./env"
 import { parseFrontmatter, prepareSkillPackage } from "./package"
 import { DEFAULT_LIMITS, readZip } from "./zip"
@@ -101,6 +104,11 @@ const plugin: Plugin.Plugin = {
     await ctx.shell.hook("create.before", async (event) => {
       await injectSkillEnv(event).catch(() => undefined)
     })
+
+    // The user's own skills work without them, so a broken installation doesn't take those away.
+    await addBundledSkills(ctx, skillsFolder).catch((error) =>
+      console.error("shiyou: could not load the skills that ship with it:", error),
+    )
 
     // On the skill tool's result, because the server adds the skills in this folder after a plugin's own transforms.
     await ctx.tool.hook("execute.after", async (event) => {

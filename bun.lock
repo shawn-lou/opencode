@@ -610,6 +610,7 @@
         "@typescript/native": "catalog:",
         "effect": "catalog:",
         "jsonc-parser": "3.3.1",
+        "zod": "catalog:",
       },
     },
     "packages/simulation": {

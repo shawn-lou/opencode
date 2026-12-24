@@ -1,0 +1,8 @@
+This skill ships with shiyou. It comes from https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/xlsx
+License: Apache License 2.0. Its terms are in this folder.
+
+What shiyou changed:
+- SKILL.md: say first what has to be installed, on Windows too
+- SKILL.md: nothing is preinstalled
+- scripts/office/soffice.py: find LibreOffice in its usual folder when it isn't on PATH
+- scripts/office/soffice.py: Python on Windows has no AF_UNIX, and the shim is for Linux only

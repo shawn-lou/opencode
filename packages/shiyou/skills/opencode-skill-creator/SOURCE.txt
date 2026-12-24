@@ -1,0 +1,7 @@
+This skill ships with shiyou. It comes from https://github.com/antongulin/opencode-skill-creator/tree/dc732a488dca8bdb507cfcee79d5a8b9987fec8e/opencode-skill-creator
+License: Apache License 2.0. Its terms are in this folder.
+
+What shiyou changed:
+- templates/viewer.html: no fonts from Google
+- templates/eval-review.html: no fonts from Google
+- templates/viewer.html: load the spreadsheet library from its site only when the user asks for a preview

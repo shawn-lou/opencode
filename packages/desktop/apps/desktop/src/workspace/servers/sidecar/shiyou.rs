@@ -1,6 +1,6 @@
 //! shiyou: what the app gives its own background server: folders apart from an installed OpenCode's
 //! (`opencode_kit::shiyou`), a port of its own, the providers file of Settings › Providers, and
-//! the plugins of `packages/shiyou`.
+//! the plugins and skills of `packages/shiyou`.
 
 #![forbid(unsafe_code)]
 
@@ -15,14 +15,18 @@ const USER_XDG: &str = "SHIYOU_USER_XDG";
 const USER_CONFIG: &str = "SHIYOU_USER_CONFIG";
 /// The port for a server the CLI starts by itself, such as `opencode service start` does.
 const PORT: &str = "SHIYOU_SERVER_PORT";
+/// The folder of the skills that ship with shiyou, which the skills plugin adds to the server.
+const SKILLS: &str = "SHIYOU_SKILLS";
 
 /// The plugins shiyou gives its server, by file name: they turn off OpenCode's sign-in and models,
-/// point the agent and Settings at the server's own config file, keep the user's providers, and import
-/// skills. `bun run build` in `packages/shiyou` makes them.
-const PLUGINS: [(&str, &str); 4] = [
+/// point the agent and Settings at the server's own config file, keep the user's providers, import
+/// skills and add the ones that ship with shiyou, and give the skill creator its tools. `bun run build`
+/// and, for the last one, `bun run skills` in `packages/shiyou` make them.
+const PLUGINS: [(&str, &str); 5] = [
     ("shiyou-hide-opencode.js", include_str!("../../../../../../../shiyou/dist-plugins/shiyou-hide-opencode.js")),
     ("shiyou-mcp-config.js", include_str!("../../../../../../../shiyou/dist-plugins/shiyou-mcp-config.js")),
     ("shiyou-providers.js", include_str!("../../../../../../../shiyou/dist-plugins/shiyou-providers.js")),
+    ("shiyou-skill-creator.js", include_str!("../../../../../../../shiyou/dist-plugins/shiyou-skill-creator.js")),
     ("shiyou-skills.js", include_str!("../../../../../../../shiyou/dist-plugins/shiyou-skills.js")),
 ];
 
@@ -34,8 +38,15 @@ fn config() -> Option<PathBuf> {
     opencode_kit::shiyou::server_config(|key| std::env::var_os(key))
 }
 
-/// Points `env`, the environment the server starts with, at shiyou's folders and providers file, with
-/// the user's own values beside them. Run once the login shell's variables are in.
+/// The skills beside the bundled CLI, or this checkout's in a debug build.
+fn skills() -> Option<PathBuf> {
+    let bundled = super::cli::find_bundled_cli(false).and_then(|cli| Some(cli.parent()?.join("skills")));
+    let checkout = cfg!(debug_assertions).then(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../shiyou/skills"));
+    bundled.into_iter().chain(checkout).find(|folder| folder.join("index.json").is_file())
+}
+
+/// Points `env`, the environment the server starts with, at shiyou's folders, skills and providers file,
+/// with the user's own values beside them. Run once the login shell's variables are in.
 pub(super) fn apply_env(env: &mut BTreeMap<String, String>) {
     let (Some(root), Some(config)) = (root(), config()) else { return };
     let user: serde_json::Map<String, serde_json::Value> =
@@ -47,11 +58,14 @@ pub(super) fn apply_env(env: &mut BTreeMap<String, String>) {
         set(env, key, &root.join(folder));
     }
     set(env, "OPENCODE_CONFIG", &config.join("shiyou-providers.json"));
+    if let Some(skills) = skills() {
+        set(env, SKILLS, &skills);
+    }
 }
 
 /// Whether [`apply_env`] sets `key`, so a saved service environment can't move the server's files.
 pub(super) fn owns(key: &str) -> bool {
-    let ours = [USER_XDG, USER_CONFIG, PORT, "OPENCODE_CONFIG"];
+    let ours = [USER_XDG, USER_CONFIG, PORT, SKILLS, "OPENCODE_CONFIG"];
     ROOTS.iter().map(|(root, _)| *root).chain(ours).any(|name| name.eq_ignore_ascii_case(key))
 }
 

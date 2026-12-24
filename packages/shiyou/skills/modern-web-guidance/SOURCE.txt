@@ -1,0 +1,8 @@
+This skill ships with shiyou. It comes from https://www.npmjs.com/package/modern-web-guidance/v/1.0.5
+License: Apache License 2.0. Its terms are in this folder.
+
+What shiyou changed:
+- SKILL.md: search and read the guides in this folder instead of running the npm package
+- SKILL.md: no legacy scan
+- 78 .md files: name other guides by their file
+- Left out: the search command, which runs from npm and reports usage to Google, and the scan for legacy code.

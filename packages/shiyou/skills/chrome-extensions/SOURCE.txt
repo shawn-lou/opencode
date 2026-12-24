@@ -1,0 +1,2 @@
+This skill ships with shiyou. It comes from https://www.npmjs.com/package/modern-web-guidance/v/1.0.5
+License: Apache License 2.0. Its terms are in this folder.

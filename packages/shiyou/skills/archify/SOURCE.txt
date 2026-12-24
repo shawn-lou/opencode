@@ -1,0 +1,8 @@
+This skill ships with shiyou. It comes from https://github.com/tt-a1i/archify/tree/bca5338f3ebe355b2c99fa9d6012dd661fe83450/archify
+License: Apache License 2.0, with parts under MIT. Its terms are in this folder.
+
+What shiyou changed:
+- THIRD_PARTY_NOTICES.md: no Vue.js logo: its license (CC BY-NC-SA 4.0) doesn't allow commercial use
+- renderers/shared/generated-brand-marks.mjs: no Vue.js logo: its license (CC BY-NC-SA 4.0) doesn't allow commercial use
+- brand-marks/catalog.json: no Vue.js logo: its license (CC BY-NC-SA 4.0) doesn't allow commercial use
+- Left out: the code analysis tests.

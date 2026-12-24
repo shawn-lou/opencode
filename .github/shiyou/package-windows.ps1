@@ -32,6 +32,8 @@ try {
     $stage = Join-Path $work 'stage'
     Copy-Item $Cli (Join-Path $stage 'opencode-cli.exe')
     [IO.File]::WriteAllText((Join-Path $stage 'opencode-cli.version'), "$Version`n")
+    # The skills that ship with shiyou, which the desktop looks for beside the CLI.
+    Copy-Item (Join-Path $root 'packages/shiyou/skills') (Join-Path $stage 'skills') -Recurse
 
     # The archive package.ps1 makes when it bundles a CLI itself, which the setup embeds.
     $archive = Join-Path $work "shiyou-$Version-windows-x64.tar.zst"
