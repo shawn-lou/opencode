@@ -4,7 +4,7 @@ run-name: "shiyou release ${{ github.ref_type == 'tag' && github.ref_name || inp
 # shiyou: fork-only. Builds this fork's CLI and the shiyou desktop client and publishes the macOS Apple Silicon DMG
 # and the Windows x64 installer as a GitHub Release of this repository, tagged shiyou-v<version>. It starts when a
 # push to dev changes the version in .github/shiyou/RELEASE, when a shiyou-v<version> tag is pushed, or from the
-# Actions tab. When one platform can't be built (no runner), reuse_run publishes just the installers an earlier run of
+# Actions tab, where windows_only leaves out the macOS build. When one platform can't be built (no runner), reuse_run publishes just the installers an earlier run of
 # this workflow did build, without building again. The version's section of .github/shiyou/RELEASE_NOTES.md becomes the release's "What's new"; a push to
 # dev that changes the notes of the version already released only updates them. It uploads nowhere else and uses no
 # secrets, so the installers are unsigned: the macOS app is ad-hoc signed and not notarized.
@@ -35,6 +35,11 @@ on:
         required: false
         type: boolean
         default: false
+      windows_only:
+        description: "Build and release the Windows installer only, with no macOS build"
+        required: false
+        type: boolean
+        default: false
       reuse_run:
         description: "Publish the installers an earlier run of this workflow built (its run ID), without building"
         required: false
@@ -62,6 +67,8 @@ jobs:
       tag: ${{ steps.plan.outputs.tag }}
       skip: ${{ steps.plan.outputs.skip }}
       sha: ${{ steps.plan.outputs.sha }}
+      cli: ${{ steps.plan.outputs.cli }}
+      desktop: ${{ steps.plan.outputs.desktop }}
     permissions:
       contents: read
       actions: read
@@ -76,6 +83,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           BUILD_ONLY: ${{ inputs.build_only }}
           REUSE_RUN: ${{ inputs.reuse_run }}
+          WINDOWS_ONLY: ${{ inputs.windows_only }}
           GH_TOKEN: ${{ github.token }}
         run: |
           base=$(node -p "require('./packages/cli/package.json').version")
@@ -120,12 +128,22 @@ jobs:
               exit 1
             fi
           fi
+          # The matrices of build-cli and desktop.
+          cli='[{"target":"darwin-arm64","dir":"cli-darwin-arm64"},
+            {"target":"windows-x64-baseline","dir":"cli-windows-x64-baseline"}]'
+          desktop='[{"target":"darwin-arm64","cli":"darwin-arm64","dir":"cli-darwin-arm64","host":"macos-26"},
+            {"target":"windows-x64","cli":"windows-x64-baseline","dir":"cli-windows-x64-baseline","host":"windows-2025"}]'
+          windows='map(select(($only != "true") or (.target | startswith("windows"))))'
+          cli=$(jq -c --arg only "$WINDOWS_ONLY" "$windows" <<< "$cli")
+          desktop=$(jq -c --arg only "$WINDOWS_ONLY" "$windows" <<< "$desktop")
           echo "Releasing shiyou $version (OpenCode $base) as $tag from $sha"
           {
             echo "sha=$sha"
             echo "version=$version"
             echo "base=$base"
             echo "tag=$tag"
+            echo "cli=$cli"
+            echo "desktop=$desktop"
           } >> "$GITHUB_OUTPUT"
 
   # Updates "What's new" of a version that is already released and leaves the rest of its GitHub Release alone.
@@ -188,9 +206,7 @@ jobs:
     if: needs.plan.outputs.skip != 'true' && !inputs.reuse_run
     strategy:
       matrix:
-        include:
-          - { target: darwin-arm64, dir: cli-darwin-arm64 }
-          - { target: windows-x64-baseline, dir: cli-windows-x64-baseline }
+        include: ${{ fromJSON(needs.plan.outputs.cli) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -230,15 +246,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - target: darwin-arm64
-            cli: darwin-arm64
-            dir: cli-darwin-arm64
-            host: macos-26
-          - target: windows-x64
-            cli: windows-x64-baseline
-            dir: cli-windows-x64-baseline
-            host: windows-2025
+        include: ${{ fromJSON(needs.plan.outputs.desktop) }}
     runs-on: ${{ matrix.host }}
     timeout-minutes: 180
     env:

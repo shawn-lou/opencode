@@ -3,6 +3,15 @@
 Each release needs a `## <version>` section here. `shiyou-release.yml` publishes it as "What's new" on the GitHub
 Release. Use `###` for headings inside a section, and keep each item on one line: GitHub shows line breaks in releases.
 
+## 2.6.9
+
+- This release is for Windows only. There is no macOS installer for 2.6.9, so Mac users stay on 2.6.5.
+- shiyou now comes with 54 open source skills: Word, PowerPoint, Excel and PDF (Anthropic), a skill creator, Modern Web Guidance and Chrome extensions (Google Chrome), Superpowers, Matt Pocock's skills, Impeccable, Archify, Cloudflare's security audit and MinerU. They appear on Extensions > Skills. A skill of your own with the same name is used instead.
+- Some skills need programs that shiyou does not include: Python for Word, PowerPoint, Excel and PDF; Node.js for creating Word and PowerPoint files and for Archify; LibreOffice, Pandoc and Poppler for converting, reading and previewing; MinerU 4 for the MinerU skill. The Office, PDF, MinerU and Impeccable skills tell the agent to ask before it installs or downloads anything.
+- Impeccable downloads its engine (about 30 MB) from GitHub the first time you use it.
+- Usage reports and update checks of the bundled skills' tools are off. Modern Web Guidance reads its guides from the installed app.
+- MinerU's license adds terms to Apache 2.0: a commercial license above 100 million monthly users or USD 20 million monthly revenue, and online services must state that they use MinerU.
+
 ## 2.6.8
 
 - This release is for Windows only. There is no macOS installer for 2.6.8, so Mac users stay on 2.6.5.

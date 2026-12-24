@@ -40,6 +40,14 @@ try {
     $entries = @(Get-ChildItem -LiteralPath $stage | Sort-Object Name | ForEach-Object Name)
     & "$env:SystemRoot\System32\tar.exe" --format paxr --zstd --options 'zstd:compression-level=19,zstd:threads=0' -cf $archive -C $stage -- @entries
     if ($LASTEXITCODE -ne 0) { throw "creating $archive failed" }
+    # The setup installs what this archive holds, so one without all the skills stops here.
+    $index = Get-Content -Raw (Join-Path $root 'packages/shiyou/skills/index.json') | ConvertFrom-Json
+    $files = @(& "$env:SystemRoot\System32\tar.exe" -tf $archive)
+    $packed = @($files | Where-Object { $_ -match '^skills/[^/]+/SKILL\.md$' }).Count
+    if ($files -notcontains 'skills/index.json' -or $packed -ne @($index).Count) {
+        throw "$archive holds $packed of the $(@($index).Count) skills"
+    }
+    Write-Host "::notice::The installer holds $packed bundled skills"
     & $package -Out $work -Arch x64 -Profile $Profile -Payload $archive
 } finally {
     Pop-Location
