@@ -28,3 +28,6 @@ packages/core/test/fixtures/pdf/*.pdf binary
 # OpenCode (Rune) vendored font license and PGO profiles.
 packages/desktop/apps/desktop/assets/fonts/IBMPlexMono-LICENSE.txt -text
 packages/desktop/apps/desktop/pgo/*.profdata binary
+# shiyou: the skills that ship with the app, as `bun run skills` copies them.
+packages/shiyou/skills/** -text linguist-vendored
+packages/shiyou/dist-plugins/** linguist-generated

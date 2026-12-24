@@ -1,0 +1,5 @@
+This skill ships with shiyou. It comes from https://github.com/opendatalab/MinerU/tree/6ce7fe5cfc206092ffbec36634a947b68a9dc80c/skills/mineru
+License: MinerU Open Source License (Apache License 2.0 with additional terms). Its terms are in this folder.
+
+What shiyou changed:
+- SKILL.md: ask before installing

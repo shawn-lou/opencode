@@ -27,6 +27,8 @@ app=$work/shiyou.app
 [ -d "$app" ] || { echo "::error::build-app.sh made no shiyou.app" >&2; exit 1; }
 install -m 0755 "$cli" "$app/Contents/Resources/opencode-cli"
 printf '%s\n' "$version" > "$app/Contents/Resources/opencode-cli.version"
+# The skills that ship with shiyou, which the desktop looks for beside the CLI.
+cp -R "$root/packages/shiyou/skills" "$app/Contents/Resources/skills"
 
 # Every nested Mach-O file and bundle, deepest first, then the app itself, like .github/release/sign-desktop-macos.sh.
 list=$(mktemp)

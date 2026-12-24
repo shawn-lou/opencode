@@ -1,0 +1,2 @@
+This skill ships with shiyou. It comes from https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/receiving-code-review
+License: MIT License. Its terms are in this folder.

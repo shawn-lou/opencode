@@ -1,0 +1,5 @@
+This skill ships with shiyou. It comes from https://github.com/pbakaus/impeccable/tree/a6ee310ec2cd7dd51334d47a111dd25fc38ecdef/.opencode/skills/impeccable
+License: Apache License 2.0. Its terms are in this folder.
+
+What shiyou changed:
+- SKILL.md: ask before the first run downloads the engine

@@ -1,0 +1,5 @@
+This skill ships with shiyou. It comes from https://github.com/cloudflare/security-audit-skill/tree/ff8913ca900023b4b50b7d0db54fb9c321d7d29f/skills/security-audit
+License: MIT License. Its terms are in this folder.
+
+What shiyou changed:
+- Left out: the scripts' tests.

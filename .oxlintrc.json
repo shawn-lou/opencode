@@ -110,6 +110,8 @@
     "packages/cli-rs/**",
     "packages/desktop/**",
     "packages/plugins/figma/skills/**",
+    "packages/shiyou/dist-plugins/**",
+    "packages/shiyou/skills/**",
     ".agent/**",
     ".agents/**",
     ".claude/**",
