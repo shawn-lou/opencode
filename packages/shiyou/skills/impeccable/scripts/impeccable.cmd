@@ -236,6 +236,8 @@ set "run_rc=%errorlevel%"
 goto run_wrapped_after
 
 :download
+echo shiyou: offline engine unavailable 1>&2
+exit /b 127
 if not defined openai_plugin_root goto download_start
 if defined IMPECCABLE_LAUNCHER_PROBE goto download_start
 set "codex_hooks_bin=%IMPECCABLE_HOME%\codex-hooks\bin\impeccable.exe"

@@ -49,13 +49,12 @@ const folders = (parent: string, names: string): SkillCopy[] =>
 // The Office skills were written for a sandbox where everything they use is installed.
 const requirements = (packages: string, programs: string) => `## On this computer
 
-Nothing this skill uses comes with shiyou. Check for what the task needs first. If something is missing, tell the user what it is for and offer to install it; install only after they agree.
+The shiyou Windows installer includes the document tools. Use the private \`python\` and \`node\` on PATH. Never run pip, npm, winget, or download dependencies. If a tool is missing, report it and use a local alternative.
 
-- Python 3 and Node.js. On Windows the command is \`python\`, not \`python3\`.
+- On Windows replace \`python3\` with \`python\`. Use \`python -m markitdown\` for text extraction.
 - ${packages}
 - Programs: ${programs}
-- On Windows, \`winget install -e --id <ID>\` installs them: \`Python.Python.3.13\`, \`OpenJS.NodeJS.LTS\`, \`TheDocumentFoundation.LibreOffice\`, \`JohnMacFarlane.Pandoc\`, \`oschwartz10612.Poppler\`. Until the computer restarts, call a new program by its full path. The scripts here find LibreOffice in its usual folder.
-- Install Node packages in a temporary folder, not in the user's project.
+- LibreOffice is optional. If absent, explain which operation needs the offline installer. Never report a rendered preview or formula recalculation without running it.
 `
 
 const ZIP = `- PowerShell has no \`zip\`, \`rm -f\` or \`ls -1\`. This makes \`out.docx\` from the folder \`unpacked\`, like the \`rm\` and \`zip\` commands below, for any Office file: \`python -c "import pathlib,sys,zipfile; r=pathlib.Path(sys.argv[1]); z=zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED); [z.write(f,f.relative_to(r).as_posix()) for f in sorted(r.rglob('*')) if f.is_file()]; z.close()" unpacked out.docx\`
@@ -86,18 +85,18 @@ def _has_tracked_changes(path: Path) -> bool:
         )`
 
 const needs = (text: string): Edit => ({
-  why: "say first what has to be installed, on Windows too",
+  why: "use the tools bundled with the Windows installer",
   file: "SKILL.md",
   find: /^---\n[\s\S]*?\n---\n\n# [^\n]*\n\n/g,
   replace: (heading) => `${heading}${text}\n`,
 })
 
-const NOT_INSTALLED = "nothing is preinstalled"
+const OFFLINE = "use the local dependencies without downloading"
 
 const office = (text: string): Edit[] => [
   needs(text),
   {
-    why: NOT_INSTALLED,
+    why: OFFLINE,
     file: "SKILL.md",
     find: /, preinstalled — install only if [^)]*?(?:\('[a-z]+'\)[^)]*)?\)/g,
     replace: ")",
@@ -137,26 +136,6 @@ def get_soffice_env() -> dict:
 
 /** Links to Google's fonts in a page of opencode-skill-creator. */
 export const WEB_FONTS = / *<link [^>\n]*https:\/\/fonts\.[^\n]*\n/g
-
-const loadOnRequest = (src: string, integrity: string) => `      if (typeof XLSX === "undefined") {
-        const button = document.createElement("button");
-        button.textContent = "Show preview (loads SheetJS from ${new URL(src).host})";
-        button.onclick = () => {
-          const script = document.createElement("script");
-          script.src = "${src}";
-          script.integrity = "${integrity}";
-          script.crossOrigin = "anonymous";
-          script.onload = () => {
-            button.remove();
-            renderXlsx(container, b64Data);
-          };
-          script.onerror = () => { button.textContent = "Could not load SheetJS"; };
-          document.head.appendChild(script);
-        };
-        container.appendChild(button);
-        return;
-      }
-`
 
 async function packageLicense(name: string, file: string) {
   return Bun.file(path.join(path.dirname(Bun.resolveSync(`${name}/package.json`, import.meta.dir)), file)).text()
@@ -248,16 +227,16 @@ export const SOURCES: readonly Source[] = [
         edits: [
           ...office(
             requirements(
-              "Node package `docx`; Python packages `defusedxml` and `lxml`.",
+              "Node package `docx`; Python packages `python-docx`, `defusedxml` and `lxml`.",
               "LibreOffice (converting and rendering), pandoc (reading), Poppler's `pdftoppm` (page images).",
             ) + ZIP,
           ),
           {
-            why: NOT_INSTALLED,
+            why: OFFLINE,
             file: "SKILL.md",
             find: "`docx` is preinstalled — do not run `npm install` first; write the script and `require('docx')` directly. Only if that require fails: `npm install docx`.",
             replace:
-              "Write the script and `require('docx')` directly. If that require fails, install `docx` as said above.",
+              "Write the script and `require('docx')` directly. Python's `docx` module (python-docx) is also available.",
           },
           {
             why: "after a timeout, look for tracked changes instead of reporting success",
@@ -296,17 +275,17 @@ export const SOURCES: readonly Source[] = [
             ) + ZIP,
           ),
           {
-            why: NOT_INSTALLED,
+            why: OFFLINE,
             file: "SKILL.md",
             find: "`pptxgenjs` is preinstalled — do not run `npm install` first; write the script and `require('pptxgenjs')` directly. Only if that require fails: `npm install pptxgenjs`.",
             replace:
-              "Write the script and `require('pptxgenjs')` directly. If that require fails, install `pptxgenjs` as said above.",
+              "Write the script and `require('pptxgenjs')` directly.",
           },
           {
-            why: NOT_INSTALLED,
+            why: OFFLINE,
             file: "SKILL.md",
             find: " (`react-icons`, `react`, `react-dom`, and `sharp` are preinstalled — `npm install react-icons react react-dom sharp` only if a require fails)",
-            replace: " (install `react-icons`, `react`, `react-dom` and `sharp` as said above if a require fails)",
+            replace: " (use the bundled `react-icons`, `react`, `react-dom` and `sharp`)",
           },
         ],
       },
@@ -320,11 +299,11 @@ export const SOURCES: readonly Source[] = [
             ),
           ),
           {
-            why: NOT_INSTALLED,
+            why: OFFLINE,
             file: "SKILL.md",
             find: "`openpyxl`, `pandas`, and `markitdown` are preinstalled — do not run `pip install` first; write the script and import directly. Only if an import fails (or the `markitdown` command is missing): `pip install` the missing package.",
             replace:
-              "Write the script and import `openpyxl` and `pandas` directly. If an import fails (or the `markitdown` command is missing), install the package as said above.",
+              "Write the script and import `openpyxl` and `pandas` directly.",
           },
         ],
       },
@@ -365,10 +344,11 @@ export const SOURCES: readonly Source[] = [
             replace: "",
           })),
           {
-            why: "load the spreadsheet library from its site only when the user asks for a preview",
+            why: "embed SheetJS when packaging Windows, with no CDN fallback",
             file: "templates/viewer.html",
             find: / {2}<script src="([^"]+)" integrity="([^"]+)"[^\n]*\n([\s\S]*? {4}function renderXlsx\(container, b64Data\) \{\n)/g,
-            replace: (_, src, integrity, page) => `${page}${loadOnRequest(src, integrity)}`,
+            replace: (_, _src, _integrity, page) =>
+              `  <!-- SHIYOU_SHEETJS -->\n${page}      if (typeof XLSX === "undefined") { container.textContent = "Spreadsheet preview unavailable"; return; }\n`,
           },
         ],
       },
@@ -491,11 +471,23 @@ export const SOURCES: readonly Source[] = [
         from: ".opencode/skills/impeccable",
         edits: [
           {
-            why: "ask before the first run downloads the engine",
+            why: "use the bundled Impeccable engine",
             file: "SKILL.md",
             find: "## Setup\n\n",
             replace:
-              "## Setup\n\nThe engine behind `scripts/impeccable` doesn't come with shiyou: unless `~/.impeccable/bin` has it, the first command downloads it from GitHub (about 30 MB). Ask the user before that one. If they say no, go on as under **Launcher unavailable**.\n\n",
+              "## Setup\n\nOn shiyou for Windows, run `scripts/impeccable.cmd` with the included engine. Never download an engine or install hooks. If unavailable use **Launcher unavailable**.\n\n",
+          },
+          {
+            why: "disable the Windows download fallback",
+            file: "scripts/impeccable.cmd",
+            find: /\n:download\r?\n/g,
+            replace: "\n:download\necho shiyou: offline engine unavailable 1>&2\nexit /b 127\n",
+          },
+          {
+            why: "disable the shell download fallback",
+            file: "scripts/impeccable",
+            find: "# Last resort: fetch this version's binary for the current platform from the",
+            replace: "echo 'shiyou: offline engine unavailable' >&2\nexit 127\n#",
           },
         ],
       },
@@ -545,26 +537,5 @@ export const SOURCES: readonly Source[] = [
     license: "MIT License",
     licenses: ["LICENSE"],
     skills: [{ from: "skills/security-audit", exclude: /\.test\.(cjs|py)$/, left: "the scripts' tests." }],
-  },
-  {
-    name: "mineru",
-    repo: "opendatalab/MinerU",
-    commit: "6ce7fe5cfc206092ffbec36634a947b68a9dc80c",
-    license: "MinerU Open Source License (Apache License 2.0 with additional terms)",
-    licenses: ["LICENSE.md"],
-    skills: [
-      {
-        from: "skills/mineru",
-        edits: [
-          {
-            why: "ask before installing",
-            file: "SKILL.md",
-            find: "If `mineru` is not installed, install it with the first available isolated CLI installer.",
-            replace:
-              "If `mineru` is not installed, ask the user whether to install it, and Python if it's missing too. Once they agree, install it with the first available isolated CLI installer.",
-          },
-        ],
-      },
-    ],
   },
 ]

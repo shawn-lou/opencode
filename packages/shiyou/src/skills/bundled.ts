@@ -30,7 +30,6 @@ const VARIABLES = [
   // What the skills' tools would send or fetch by themselves: usage reports, update checks and a logo.
   { name: "ARCHIFY_UPDATE_CHECK_DISABLED" },
   { name: "IMPECCABLE_NO_UPDATE_CHECK" },
-  { name: "MINERU_TELEMETRY_DISABLED" },
   { name: "SUPERPOWERS_DISABLE_TELEMETRY" },
   { name: "DO_NOT_TRACK", folder: "impeccable" },
   // Python would write its cache into the installed app.

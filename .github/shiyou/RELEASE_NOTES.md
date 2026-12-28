@@ -3,6 +3,13 @@
 Each release needs a `## <version>` section here. `shiyou-release.yml` publishes it as "What's new" on the GitHub
 Release. Use `###` for headings inside a section, and keep each item on one line: GitHub shows line breaks in releases.
 
+## 2.6.10
+
+- Windows x64 only. Office previews, Chinese fonts, Chromium for PDF and web previews, and Impeccable come with the installer.
+- Includes private Python and Node runtimes, document libraries, Pandoc, Poppler, qpdf, and English and simplified Chinese OCR. The optional LibreOffice MSI is in `runtime/optional`. Setup does not run it.
+- Removes the bundled MinerU skill. Users keep their own skills and data.
+- Intranet mode keeps local models and MCP available. Public web search, external images, online plugin installation and automatic downloads are disabled. Use a managed outbound firewall policy for arbitrary external tools and shell processes.
+
 ## 2.6.9
 
 - This release is for Windows only. There is no macOS installer for 2.6.9, so Mac users stay on 2.6.5.

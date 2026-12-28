@@ -143,7 +143,7 @@ pub(in crate::client) fn dial_sse(server: &Server) -> Result<ConnectedSse, WireE
 }
 
 fn select_proxy(base: &str) -> Option<ureq::Proxy> {
-    if http::loopback(base) {
+    if cfg!(windows) || http::loopback(base) {
         return None;
     }
     let proxy = ureq::Proxy::try_from_env()?;
@@ -342,6 +342,9 @@ fn resolve_addrs_bounded(host: &str, port: u16, deadline: Instant) -> Result<Vec
 }
 
 fn connect_tcp(addrs: &[SocketAddr], deadline: Instant) -> Result<TcpStream, WireError> {
+    if cfg!(windows) && addrs.iter().any(|addr| !net_trust::intranet::allows(addr.ip())) {
+        return Err(down(WireKind::Unreachable("shiyou: public network disabled".into())));
+    }
     let mut last_err: Option<io::Error> = None;
     for (idx, addr) in addrs.iter().enumerate() {
         let rem = remaining(deadline)?;

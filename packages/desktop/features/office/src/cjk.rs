@@ -22,6 +22,9 @@ thread_local! {
 }
 
 fn fonts_dir() -> Option<PathBuf> {
+    if cfg!(windows) && !cfg!(debug_assertions) {
+        return Some(std::env::current_exe().ok()?.parent()?.join("office-fonts"));
+    }
     crate::cache_dir().map(|c| c.join("office-fonts"))
 }
 
@@ -88,7 +91,7 @@ pub fn pack_dir() -> Option<PathBuf> {
 pub fn want() {
     let _ = pack_dir();
     PACK.with_borrow_mut(|pack| {
-        if !matches!(pack, Pack::Missing) || rune::is_headless() {
+        if cfg!(windows) || !matches!(pack, Pack::Missing) || rune::is_headless() {
             return;
         }
         let Some(fonts) = fonts_dir() else { return };

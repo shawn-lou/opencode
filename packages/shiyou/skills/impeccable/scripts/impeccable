@@ -577,7 +577,9 @@ if [ -n "$openai_plugin_root" ] && [ -z "$probing" ]; then
   fi
 fi
 
-# Last resort: fetch this version's binary for the current platform from the
+echo 'shiyou: offline engine unavailable' >&2
+exit 127
+#
 # public release channel into the user cache. Needs network; sandboxes without
 # egress preinstall the binary on PATH instead.
 setup_help() {

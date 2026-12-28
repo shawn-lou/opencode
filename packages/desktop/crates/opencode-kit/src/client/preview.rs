@@ -296,6 +296,9 @@ impl Resolver for AbortablePreviewResolver {
 
 fn filter_addrs(addrs: Vec<SocketAddr>, family: IpFamily) -> Result<ResolvedSocketAddrs, ureq::Error> {
     let mut result = ArrayVec::from_fn(|_| SocketAddr::from(([0, 0, 0, 0], 0)));
+    if cfg!(windows) && addrs.iter().any(|addr| !net_trust::intranet::allows(addr.ip())) {
+        return Err(ureq::Error::HostNotFound);
+    }
     for addr in addrs
         .into_iter()
         .filter(|a| match family {

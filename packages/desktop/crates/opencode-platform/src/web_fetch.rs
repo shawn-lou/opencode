@@ -198,6 +198,9 @@ fn hashbrown_table_bytes<K, V>(cap: usize) -> usize {
 }
 
 pub fn get(url: &str) -> Result<Vec<u8>, String> {
+    if cfg!(windows) {
+        return Err("shiyou: remote images disabled".into());
+    }
     if !browser_policy::is_public_http_url(url) {
         return Err(format!("GET {url}: refused non-public destination"));
     }

@@ -368,6 +368,7 @@ impl MdStore {
     /// service for a public host, as Desktop asks; `None` for GitHub (its mark), private and
     /// local hosts, and until it loads.
     pub fn favicon(&self, url: &str) -> Option<Pixels> {
+        if cfg!(windows) { return None; }
         let host = favicon_host(url)?;
         // shiyou: asks the site itself, as `site_icon` does, so no link's host goes to Google.
         let source = if opencode_ui::shiyou::SHIYOU {
@@ -383,6 +384,7 @@ impl MdStore {
     /// (`site-icon.tsx`: `https://<host>/favicon.ico`), and where it stands. A favicon that failed
     /// stays failed until the fetches change, so later tiles of its host show the letter at once.
     pub fn site_icon(&self, host: &str) -> SiteIcon {
+        if cfg!(windows) { return SiteIcon::Failed; }
         let source = Source::Web(format!("https://{host}/favicon.ico"));
         let image = self.get(source.clone(), FAVICON_MAX_PT);
         if matches!(self.slots.borrow().get(&source), Some(Slot::Failed(_))) {
@@ -593,7 +595,7 @@ fn image_source(directory: Option<&str>, src: &str) -> Option<Source> {
     let value = raw.replace(['\\'], "/").replace("%5C", "/").replace("%5c", "/");
     let lower = value.to_ascii_lowercase();
     if lower.starts_with("http://") || lower.starts_with("https://") {
-        return browser_policy::is_public_http_url(raw).then(|| Source::Web(raw.to_owned()));
+        return (!cfg!(windows) && browser_policy::is_public_http_url(raw)).then(|| Source::Web(raw.to_owned()));
     }
     if value.is_empty() || value.starts_with("//") || value.chars().any(char::is_control) {
         return None;

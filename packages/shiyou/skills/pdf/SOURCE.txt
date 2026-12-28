@@ -2,4 +2,4 @@ This skill ships with shiyou. It comes from https://github.com/anthropics/skills
 License: Apache License 2.0. Its terms are in this folder.
 
 What shiyou changed:
-- SKILL.md: say first what has to be installed, on Windows too
+- SKILL.md: use the tools bundled with the Windows installer

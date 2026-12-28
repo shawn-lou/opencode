@@ -158,6 +158,10 @@ pub(crate) struct Release {
 
 /// The engine source and trust rule in force: the build's, or in debug builds the env overrides.
 fn inputs() -> (String, String) {
+    // A missing or incomplete payload needs an offline repair. Never fetch a replacement.
+    if cfg!(windows) && !cfg!(debug_assertions) {
+        return (String::new(), String::new());
+    }
     (
         debug_env_string("OPENCODE_BROWSER_ENGINE_SOURCE").unwrap_or_else(|| SOURCE.to_owned()),
         debug_env_string("OPENCODE_BROWSER_ENGINE_TRUST").unwrap_or_else(|| TRUST.to_owned()),

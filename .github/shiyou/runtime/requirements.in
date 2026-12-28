@@ -1,0 +1,14 @@
+python-docx
+python-pptx
+Pillow
+defusedxml
+lxml
+markitdown[pptx,xlsx,docx]
+openpyxl
+pandas
+pypdf
+pdfplumber
+reportlab
+pypdfium2
+pdf2image
+pytesseract

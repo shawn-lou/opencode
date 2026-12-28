@@ -23,7 +23,7 @@ pub(crate) use net_trust::sidecar::{debug_env_os as dev_override, is_reparse_or_
 /// revision (`158.0.7.49`). Bump it when the app needs an engine built from newer engine code (a
 /// protocol change); a release of a newer CEF with the same revision is an update for every app
 /// that accepts it.
-pub const ENGINE_REVISION: u32 = 66;
+pub const ENGINE_REVISION: u32 = 67;
 pub const ENGINE_BUNDLE_NAME: &str = if cfg!(any(windows, target_os = "linux")) {
     "OpenCode Browser Engine"
 } else {
@@ -373,10 +373,14 @@ pub struct Installed {
     pub bin: PathBuf,
 }
 
-/// The engine to start: `OPENCODE_BROWSER_ENGINE_BIN` or `OPENCODE_BROWSER_ENGINE_APP` in debug
-/// builds, and otherwise the newest complete, trusted installed version this build accepts.
 #[cfg(feature = "engine")]
 pub fn installed() -> Option<Installed> {
+    // The Windows setup installs the matching engine alongside the desktop in the same atomic swap.
+    if cfg!(windows) && !cfg!(debug_assertions) {
+        let exe = std::env::current_exe().ok()?;
+        let root = exe.parent()?;
+        return is_complete(root).then(|| Installed { version: None, bin: bin_in(root) });
+    }
     if let Some(bin) = dev_override("OPENCODE_BROWSER_ENGINE_BIN").map(PathBuf::from).filter(|p| p.is_file()) {
         return Some(Installed { version: None, bin });
     }

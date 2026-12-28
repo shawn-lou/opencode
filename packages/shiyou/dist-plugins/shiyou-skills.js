@@ -141,7 +141,6 @@ var GLOBAL_SKILLS = "~/.config/opencode/skills";
 var VARIABLES = [
   { name: "ARCHIFY_UPDATE_CHECK_DISABLED" },
   { name: "IMPECCABLE_NO_UPDATE_CHECK" },
-  { name: "MINERU_TELEMETRY_DISABLED" },
   { name: "SUPERPOWERS_DISABLE_TELEMETRY" },
   { name: "DO_NOT_TRACK", folder: "impeccable" },
   { name: "PYTHONDONTWRITEBYTECODE", folder: "." }

@@ -272,7 +272,14 @@ fn unpack(staging: &Path) -> Result<PathBuf, String> {
     }
     std::fs::create_dir(staging).map_err(|e| path_error(staging, &e))?;
     if tar_zst::is_zstd(PAYLOAD) {
-        tar_zst::unpack_slice(PAYLOAD, staging, tar_zst::Policy { symlinks: false, ..Default::default() })?;
+        // The embedded Windows image includes two engines and the document toolchains.
+        let policy = tar_zst::Policy {
+            symlinks: false,
+            max_total_bytes: 4 * 1024 * 1024 * 1024,
+            max_entries: 65_536,
+            ..Default::default()
+        };
+        tar_zst::unpack_slice(PAYLOAD, staging, policy)?;
     } else {
         let zip = staging.join("payload.zip");
         std::fs::write(&zip, PAYLOAD).map_err(|e| format!("couldn't write the app: {e}"))?;

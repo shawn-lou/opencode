@@ -21,7 +21,7 @@ Core principles:
 
 ## Setup
 
-The engine behind `scripts/impeccable` doesn't come with shiyou: unless `~/.impeccable/bin` has it, the first command downloads it from GitHub (about 30 MB). Ask the user before that one. If they say no, go on as under **Launcher unavailable**.
+On shiyou for Windows, run `scripts/impeccable.cmd` with the included engine. Never download an engine or install hooks. If unavailable use **Launcher unavailable**.
 
 1. Run `<skill-base-dir>/scripts/impeccable context` once per session, keeping cwd at the user's project, where `<skill-base-dir>` is the skill folder, not a plugin root (on Windows without `sh`, call `.opencode/skills/impeccable/scripts/impeccable.cmd`). That base directory resolves every `.opencode/skills/impeccable/scripts/impeccable <verb>` command in this skill and its references, and `.opencode/skills/impeccable/scripts` is the fallback only when the runtime reports no base directory. Pass `--target <path>` for a named source file or route. Follow its directives, read any needed map sections, and do not rerun it. On `UPDATE_REQUIRED_FOR_WORLD_BUILDER` for new design work, send only its message; stop.
 2. Load the request's playbook: its Commands-table reference for an explicit/implied sub-command (ask once if two fit), or `reference/new-work.md` for a new surface, replacement visual world, or build from an approved comp. Load split parts together: `reference/new-work-world.md` for a new or replacement world, `reference/new-work-comp.md` for an approved comp or comp-led build path, and `reference/critique-rubric.md` for an inline or native critique (a delegated Assessment A gets the rubric path instead). Inspect the target files first.

@@ -129,6 +129,10 @@ pub(crate) struct Release {
 }
 
 fn inputs() -> (String, String) {
+    // A missing or incomplete payload needs an offline repair. Never fetch a replacement.
+    if cfg!(windows) && !cfg!(debug_assertions) {
+        return (String::new(), String::new());
+    }
     #[cfg(not(target_arch = "wasm32"))]
     let runtime = net_trust::sidecar::debug_env_string;
     #[cfg(target_arch = "wasm32")]

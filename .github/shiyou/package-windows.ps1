@@ -5,6 +5,7 @@
 param(
     [Parameter(Mandatory)] [string] $Version,
     [Parameter(Mandatory)] [string] $Cli,
+    [Parameter(Mandatory)] [string] $Assets,
     [Parameter(Mandatory)] [string] $Out,
     [ValidateSet('release', 'release-thin')] [string] $Profile = 'release-thin'
 )
@@ -14,6 +15,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $desktop = Join-Path $root 'packages/desktop'
 $work = Join-Path ([IO.Path]::GetTempPath()) ("shiyou-" + [guid]::NewGuid().ToString('N'))
 $Cli = (Resolve-Path $Cli).Path
+$Assets = (Resolve-Path $Assets).Path
 New-Item -ItemType Directory -Force $work, (Split-Path -Parent $Out) | Out-Null
 
 # The desktop starts the CLI beside it, so it must be this fork's: OpenCode's would not hand the user's folders back
@@ -28,17 +30,23 @@ $env:OPENCODE_RUNE_BUNDLE_CLI = '0'
 $package = Join-Path $desktop 'apps/installer/scripts/package.ps1'
 Push-Location $desktop
 try {
-    & $package -Out $work -Arch x64 -Profile $Profile -StageOnly
     $stage = Join-Path $work 'stage'
+    New-Item -ItemType Directory $stage | Out-Null
     Copy-Item $Cli (Join-Path $stage 'opencode-cli.exe')
     [IO.File]::WriteAllText((Join-Path $stage 'opencode-cli.version'), "$Version`n")
     # The skills that ship with shiyou, which the desktop looks for beside the CLI.
     Copy-Item (Join-Path $root 'packages/shiyou/skills') (Join-Path $stage 'skills') -Recurse
 
+    foreach ($part in @('desktop','browser','office','tools')) {
+        & "$env:SystemRoot\System32\tar.exe" -xf (Join-Path $Assets "$part.tar.zst") -C $stage
+        if ($LASTEXITCODE) { throw "Unpacking $part failed" }
+    }
+    & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'verify-windows.ps1') -Stage $stage
+    if ($LASTEXITCODE) { throw 'Offline smoke checks failed' }
     # The archive package.ps1 makes when it bundles a CLI itself, which the setup embeds.
     $archive = Join-Path $work "shiyou-$Version-windows-x64.tar.zst"
     $entries = @(Get-ChildItem -LiteralPath $stage | Sort-Object Name | ForEach-Object Name)
-    & "$env:SystemRoot\System32\tar.exe" --format paxr --zstd --options 'zstd:compression-level=19,zstd:threads=0' -cf $archive -C $stage -- @entries
+    & "$env:SystemRoot\System32\tar.exe" --format paxr --zstd --options 'zstd:compression-level=12,zstd:threads=0' -cf $archive -C $stage -- @entries
     if ($LASTEXITCODE -ne 0) { throw "creating $archive failed" }
     # The setup installs what this archive holds, so one without all the skills stops here.
     $index = Get-Content -Raw (Join-Path $root 'packages/shiyou/skills/index.json') | ConvertFrom-Json

@@ -145,7 +145,7 @@ pub fn open_authenticated_websocket(
     )?;
 
     let addrs = resolve_ws_addrs(&ws_url);
-    if addrs.is_empty() {
+    if addrs.is_empty() || (cfg!(windows) && addrs.iter().any(|addr| !net_trust::intranet::allows(addr.ip()))) {
         return Err(TunnelUpgradeError::new(
             TunnelUpgradeFailureKind::Transport,
             "Could not resolve browser stream tunnel server address.",

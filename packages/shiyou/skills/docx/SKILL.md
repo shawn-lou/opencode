@@ -8,13 +8,12 @@ license: Complete terms in LICENSE.txt
 
 ## On this computer
 
-Nothing this skill uses comes with shiyou. Check for what the task needs first. If something is missing, tell the user what it is for and offer to install it; install only after they agree.
+The shiyou Windows installer includes the document tools. Use the private `python` and `node` on PATH. Never run pip, npm, winget, or download dependencies. If a tool is missing, report it and use a local alternative.
 
-- Python 3 and Node.js. On Windows the command is `python`, not `python3`.
-- Node package `docx`; Python packages `defusedxml` and `lxml`.
+- On Windows replace `python3` with `python`. Use `python -m markitdown` for text extraction.
+- Node package `docx`; Python packages `python-docx`, `defusedxml` and `lxml`.
 - Programs: LibreOffice (converting and rendering), pandoc (reading), Poppler's `pdftoppm` (page images).
-- On Windows, `winget install -e --id <ID>` installs them: `Python.Python.3.13`, `OpenJS.NodeJS.LTS`, `TheDocumentFoundation.LibreOffice`, `JohnMacFarlane.Pandoc`, `oschwartz10612.Poppler`. Until the computer restarts, call a new program by its full path. The scripts here find LibreOffice in its usual folder.
-- Install Node packages in a temporary folder, not in the user's project.
+- LibreOffice is optional. If absent, explain which operation needs the offline installer. Never report a rendered preview or formula recalculation without running it.
 - PowerShell has no `zip`, `rm -f` or `ls -1`. This makes `out.docx` from the folder `unpacked`, like the `rm` and `zip` commands below, for any Office file: `python -c "import pathlib,sys,zipfile; r=pathlib.Path(sys.argv[1]); z=zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED); [z.write(f,f.relative_to(r).as_posix()) for f in sorted(r.rglob('*')) if f.is_file()]; z.close()" unpacked out.docx`
 
 A `.docx` is a ZIP archive of XML files. Choose your approach by task:
@@ -29,7 +28,7 @@ A `.docx` is a ZIP archive of XML files. Choose your approach by task:
 
 ## Creating with docx-js — gotchas
 
-Write the script and `require('docx')` directly. If that require fails, install `docx` as said above. The model knows the API; these are the footguns:
+Write the script and `require('docx')` directly. Python's `docx` module (python-docx) is also available. The model knows the API; these are the footguns:
 
 - **Page size defaults to A4.** For US Letter set `page: { size: { width: 12240, height: 15840 } }` (DXA; 1440 = 1″).
 - **Landscape:** pass portrait dimensions and `orientation: PageOrientation.LANDSCAPE` — docx-js swaps width/height internally.

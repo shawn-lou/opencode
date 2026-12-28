@@ -59,7 +59,36 @@ pub(super) fn apply_env(env: &mut BTreeMap<String, String>) {
     }
     set(env, "OPENCODE_CONFIG", &config.join("shiyou-providers.json"));
     if let Some(skills) = skills() {
+        if cfg!(windows) && let Some(root) = skills.parent() {
+            document_tools(env, &root.join("runtime"));
+        }
         set(env, SKILLS, &skills);
+    }
+}
+
+// The bundled CLI itself may be staged in a separate data folder. Use the same install root
+// as the skills. Native PTYs and local MCP processes also inherit this environment.
+fn document_tools(env: &mut BTreeMap<String, String>, tools: &Path) {
+    let original = super::shell_env::lookup_env(Some(env), "PATH").unwrap_or_default();
+    let paths = ["python", "node", "pandoc", "poppler/Library/bin", "qpdf/bin", "ocr"]
+        .map(|dir| tools.join(dir));
+    if let Ok(path) = std::env::join_paths(paths.into_iter().chain(std::env::split_paths(&original))) {
+        set(env, "PATH", Path::new(&path));
+    }
+    set(env, "SHIYOU_RUNTIME", tools);
+    set(env, "NODE_PATH", &tools.join("node/node_modules"));
+    set(env, "TESSDATA_PREFIX", &tools.join("ocr/tessdata"));
+    set(env, "IMPECCABLE_BIN", &tools.with_file_name("skills").join("impeccable/scripts/bin/windows-x64/impeccable.exe"));
+    env.retain(|k, _| !k.eq_ignore_ascii_case("NODE_OPTIONS"));
+    env.insert("NODE_OPTIONS".into(), format!(r#"--require "{}""#, tools.join("node/intranet.cjs").display()));
+    for (key, value) in [
+        ("PIP_NO_INDEX", "1"), ("PIP_DISABLE_PIP_VERSION_CHECK", "1"), ("PIP_CONFIG_FILE", "NUL"),
+        ("UV_OFFLINE", "1"), ("NPM_CONFIG_OFFLINE", "true"), ("NPM_CONFIG_UPDATE_NOTIFIER", "false"),
+        ("CARGO_NET_OFFLINE", "true"), ("GOPROXY", "off"), ("GOTOOLCHAIN", "local"),
+        ("OPENCODE_DISABLE_MODELS_FETCH", "1"), ("OPENCODE_DISABLE_AUTOUPDATE", "1"),
+    ] {
+        env.retain(|k, _| !k.eq_ignore_ascii_case(key));
+        env.insert(key.into(), value.into());
     }
 }
 

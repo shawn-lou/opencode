@@ -362,6 +362,22 @@ wrap_app! {
             // background fetches, which cost network, disk and CPU while nothing is open.
             cmd.append_switch(Some(&"disable-component-update".into()));
             cmd.append_switch(Some(&"disable-background-networking".into()));
+            #[cfg(windows)]
+            {
+                // Chromium's bypass list matches literal addresses, including loopback PDF previews.
+                // Never use a system proxy or a direct fallback for other destinations.
+                cmd.append_switch_with_value(Some(&"proxy-server".into()), Some(&"http://127.0.0.1:9".into()));
+                cmd.append_switch_with_value(
+                    Some(&"proxy-bypass-list".into()),
+                    Some(&"localhost;127.0.0.0/8;10.0.0.0/8;172.16.0.0/12;192.168.0.0/16;[::1];fc00::/7".into()),
+                );
+                cmd.append_switch(Some(&"disable-quic".into()));
+                cmd.append_switch(Some(&"dns-prefetch-disable".into()));
+                cmd.append_switch_with_value(
+                    Some(&"force-webrtc-ip-handling-policy".into()),
+                    Some(&"disable_non_proxied_udp".into()),
+                );
+            }
             // Chrome services official's Electron does not contain (READER-7, `review-rd274.md`):
             // Safe Browsing (N1), sync (N3), the testing field-trial config and variations seed
             // that turn experimental features on at every boot of a non-official build (N6b).

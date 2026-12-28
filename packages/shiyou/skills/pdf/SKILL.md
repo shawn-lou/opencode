@@ -8,13 +8,12 @@ license: Complete terms in LICENSE.txt
 
 ## On this computer
 
-Nothing this skill uses comes with shiyou. Check for what the task needs first. If something is missing, tell the user what it is for and offer to install it; install only after they agree.
+The shiyou Windows installer includes the document tools. Use the private `python` and `node` on PATH. Never run pip, npm, winget, or download dependencies. If a tool is missing, report it and use a local alternative.
 
-- Python 3 and Node.js. On Windows the command is `python`, not `python3`.
+- On Windows replace `python3` with `python`. Use `python -m markitdown` for text extraction.
 - Python packages, by task: `pypdf`, `pdfplumber`, `reportlab`, `pypdfium2`, `pdf2image`, `Pillow`, `pytesseract`.
 - Programs: Poppler (`pdftotext`, `pdftoppm`), and `qpdf` or Tesseract only for the tasks that name them.
-- On Windows, `winget install -e --id <ID>` installs them: `Python.Python.3.13`, `OpenJS.NodeJS.LTS`, `TheDocumentFoundation.LibreOffice`, `JohnMacFarlane.Pandoc`, `oschwartz10612.Poppler`. Until the computer restarts, call a new program by its full path. The scripts here find LibreOffice in its usual folder.
-- Install Node packages in a temporary folder, not in the user's project.
+- LibreOffice is optional. If absent, explain which operation needs the offline installer. Never report a rendered preview or formula recalculation without running it.
 
 ## Overview
 

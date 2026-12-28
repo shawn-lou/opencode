@@ -8,13 +8,12 @@ license: Complete terms in LICENSE.txt
 
 ## On this computer
 
-Nothing this skill uses comes with shiyou. Check for what the task needs first. If something is missing, tell the user what it is for and offer to install it; install only after they agree.
+The shiyou Windows installer includes the document tools. Use the private `python` and `node` on PATH. Never run pip, npm, winget, or download dependencies. If a tool is missing, report it and use a local alternative.
 
-- Python 3 and Node.js. On Windows the command is `python`, not `python3`.
+- On Windows replace `python3` with `python`. Use `python -m markitdown` for text extraction.
 - Node packages `pptxgenjs` and, for icons, `react-icons`, `react`, `react-dom` and `sharp`; Python packages `python-pptx`, `Pillow`, `defusedxml`, `lxml` and `markitdown[pptx]`.
 - Programs: LibreOffice (rendering), Poppler's `pdftoppm` (slide images).
-- On Windows, `winget install -e --id <ID>` installs them: `Python.Python.3.13`, `OpenJS.NodeJS.LTS`, `TheDocumentFoundation.LibreOffice`, `JohnMacFarlane.Pandoc`, `oschwartz10612.Poppler`. Until the computer restarts, call a new program by its full path. The scripts here find LibreOffice in its usual folder.
-- Install Node packages in a temporary folder, not in the user's project.
+- LibreOffice is optional. If absent, explain which operation needs the offline installer. Never report a rendered preview or formula recalculation without running it.
 - PowerShell has no `zip`, `rm -f` or `ls -1`. This makes `out.docx` from the folder `unpacked`, like the `rm` and `zip` commands below, for any Office file: `python -c "import pathlib,sys,zipfile; r=pathlib.Path(sys.argv[1]); z=zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED); [z.write(f,f.relative_to(r).as_posix()) for f in sorted(r.rglob('*')) if f.is_file()]; z.close()" unpacked out.docx`
 
 A `.pptx` is a ZIP archive of XML files. Choose your approach by task:
@@ -41,7 +40,7 @@ Paths are relative to this skill's directory. Everything else is plain Python, `
 
 ## Creating with pptxgenjs — gotchas
 
-Write the script and `require('pptxgenjs')` directly. If that require fails, install `pptxgenjs` as said above. The model knows the API; these are the footguns:
+Write the script and `require('pptxgenjs')` directly. The model knows the API; these are the footguns:
 
 - **Set `pres.layout` before adding slides.** The default canvas is `LAYOUT_16x9` = **10" × 5.625"**, not 13.3" wide. Coordinates past the edge are written, not clamped — the shape just isn't on the slide. (`LAYOUT_WIDE` is 13.3" × 7.5".)
 - **Hex colors: never `#`, never 8 digits.** `color: "FF0000"`. Both `"#FF0000"` and alpha baked into the hex (`"00000020"`) **corrupt the file**. For translucency: `transparency: 0-100` on fills and images, `opacity: 0.0-1.0` on shadows — each is silently ignored on the other.
@@ -61,7 +60,7 @@ Write the script and `require('pptxgenjs')` directly. If that require fails, ins
 - **A combo series using `secondaryValAxis`/`secondaryCatAxis` needs both `valAxes` and `catAxes` on the chart options, two entries each.** Without them pptxgenjs writes axis *ids* it never declares, and PowerPoint **discards that chart** and reports the file as corrupt. Supplying only `valAxes` is not enough.
 - **After `writeFile()`, run `python scripts/office/validate.py deck.pptx`.** It reports many of the chart and slide-XML faults PowerPoint refuses or repairs, the two above among them, and names the fix for each. Fix them in your generator, not by hand-editing the packed XML.
 - **Never reorder the children of `<p:presentation>`.** pptxgenjs writes `<p:notesMasterIdLst>` right after `<p:sldIdLst>` and points both masters at one theme part. PowerPoint reads that happily — move the element and the same deck becomes unopenable.
-- **Icons:** render `react-icons` to SVG (`ReactDOMServer.renderToStaticMarkup`), rasterize with `sharp` at ≥256px, and insert via `addImage({ data: "image/png;base64," + buf.toString("base64") })` — the `image/png;base64,` prefix is required (install `react-icons`, `react`, `react-dom` and `sharp` as said above if a require fails).
+- **Icons:** render `react-icons` to SVG (`ReactDOMServer.renderToStaticMarkup`), rasterize with `sharp` at ≥256px, and insert via `addImage({ data: "image/png;base64," + buf.toString("base64") })` — the `image/png;base64,` prefix is required (use the bundled `react-icons`, `react`, `react-dom` and `sharp`).
 - **`defineSlideMaster()` creates a slide *layout*, not a master** — one `slideLayoutN.xml` per call, under a single master you cannot change. Call them layouts when talking to the user.
 - **`pres.company` and a `defineSlideMaster()` `title` are written into the XML unescaped** — an `&` in either (`"Harrow & Sons"`) leaves `docProps/app.xml` or the layout unparseable, and `validate.py` fails. Write `&amp;` there, and in the matching `masterName`. `title`, `subject`, `author`, section titles, `objectName`, notes and slide text are escaped for you.
 

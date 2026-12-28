@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Eval Review</title>
+  <!-- SHIYOU_SHEETJS -->
   <style>
     :root {
       --bg: #faf9f5;
@@ -824,24 +825,7 @@
 
     // ---- XLSX rendering via SheetJS ----
     function renderXlsx(container, b64Data) {
-      if (typeof XLSX === "undefined") {
-        const button = document.createElement("button");
-        button.textContent = "Show preview (loads SheetJS from cdn.sheetjs.com)";
-        button.onclick = () => {
-          const script = document.createElement("script");
-          script.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
-          script.integrity = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT";
-          script.crossOrigin = "anonymous";
-          script.onload = () => {
-            button.remove();
-            renderXlsx(container, b64Data);
-          };
-          script.onerror = () => { button.textContent = "Could not load SheetJS"; };
-          document.head.appendChild(script);
-        };
-        container.appendChild(button);
-        return;
-      }
+      if (typeof XLSX === "undefined") { container.textContent = "Spreadsheet preview unavailable"; return; }
       try {
         const raw = Uint8Array.from(atob(b64Data), c => c.charCodeAt(0));
         const wb = XLSX.read(raw, { type: "array" });

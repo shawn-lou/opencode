@@ -4,4 +4,4 @@ License: Apache License 2.0. Its terms are in this folder.
 What shiyou changed:
 - templates/viewer.html: no fonts from Google
 - templates/eval-review.html: no fonts from Google
-- templates/viewer.html: load the spreadsheet library from its site only when the user asks for a preview
+- templates/viewer.html: embed SheetJS when packaging Windows, with no CDN fallback

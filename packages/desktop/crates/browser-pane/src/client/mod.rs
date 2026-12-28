@@ -595,13 +595,13 @@ impl BrowserHost {
         self.shell_shortcut = Some(check);
     }
 
-    /// Whether this build has any way to run an engine: a download source, a trust rule for an
-    /// installed version, or an explicit engine/socket override in the environment.
+    /// Whether the build has a bundled engine, a trusted source or a development override.
     pub fn engine_configured() -> bool {
         #[cfg(feature = "engine")]
         {
             let set = |k| crate::installer::dev_override(k).is_some();
-            crate::source::configured()
+            (cfg!(windows) && !cfg!(debug_assertions) && crate::installer::installed().is_some())
+                || crate::source::configured()
                 || crate::source::has_trust()
                 || set("OPENCODE_BROWSER_ENGINE_BIN")
                 || set("OPENCODE_BROWSER_ENGINE_APP")

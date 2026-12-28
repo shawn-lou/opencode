@@ -13,7 +13,7 @@ pub const SHIYOU: bool = true;
 /// over the app, usage shows OpenCode Go and Console budgets, services it turns off, and pairing lets
 /// phones and other devices in, which shiyou doesn't offer. A packaged build doesn't embed them either
 /// (`apps/desktop/build.rs`).
-pub const EXCLUDED_PLUGINS: [&str; 3] = ["pairing", "updater", "usage"];
+pub const EXCLUDED_PLUGINS: [&str; 5] = ["pairing", "updater", "usage", "ssh", "wsl"];
 
 /// True while the interface is in Chinese, simplified or traditional, which calls the app 识油. The texts
 /// that name it follow the same rule (`brand/generate-strings.ts`).

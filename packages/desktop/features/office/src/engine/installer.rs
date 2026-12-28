@@ -175,6 +175,12 @@ pub struct Installed {
 /// the newest complete trusted version in `<state>/office-engine/` matching `OFFICE_ENGINE_REVISION`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn installed() -> Option<Installed> {
+    // The Windows setup installs the matching engine alongside the desktop in the same atomic swap.
+    if cfg!(windows) && !cfg!(debug_assertions) {
+        let exe = std::env::current_exe().ok()?;
+        let root = exe.parent()?;
+        return is_complete(root).then(|| Installed { version: None, bin: bin_in(root) });
+    }
     if let Some(bin) = dev_override("OPENCODE_OFFICE_ENGINE_BIN").map(PathBuf::from).filter(|p| p.is_file()) {
         return Some(Installed { version: None, bin });
     }

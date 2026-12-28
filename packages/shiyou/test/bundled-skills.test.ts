@@ -90,6 +90,8 @@ describe("shiyou skills plugin", () => {
     expect(host.state.get("tdd")).toEqual(own)
 
     const docx = host.state.get("docx")
+    expect(host.state.has("mineru")).toBe(false)
+    expect(host.state.get("xlsx")).toBeDefined()
     expect(docx?.path).toBe(path.join(folder, "docx", "SKILL.md"))
     expect(docx?.content).not.toStartWith("---")
     expect(docx?.autoinvoke).toBeUndefined()
@@ -114,13 +116,12 @@ describe("shiyou skills plugin", () => {
     const quiet = {
       ARCHIFY_UPDATE_CHECK_DISABLED: "1",
       IMPECCABLE_NO_UPDATE_CHECK: "1",
-      MINERU_TELEMETRY_DISABLED: "1",
       SUPERPOWERS_DISABLE_TELEMETRY: "1",
     }
-    expect(await host.runShell("mineru parse a.pdf")).toEqual(quiet)
-    expect(await host.runShell("mineru parse a.pdf", { MINERU_TELEMETRY_DISABLED: "0" })).toEqual({
+    expect(await host.runShell("python -m markitdown a.pdf")).toEqual(quiet)
+    expect(await host.runShell("python -m markitdown a.pdf", { ARCHIFY_UPDATE_CHECK_DISABLED: "0" })).toEqual({
       ...quiet,
-      MINERU_TELEMETRY_DISABLED: "0",
+      ARCHIFY_UPDATE_CHECK_DISABLED: "0",
     })
     expect(await host.runShell(`python "${path.join(folder, "docx", "scripts", "comment.py")}"`)).toEqual({
       ...quiet,

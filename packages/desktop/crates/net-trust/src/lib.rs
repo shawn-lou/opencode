@@ -22,6 +22,8 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod sidecar;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod intranet;
 
 #[cfg(target_arch = "wasm32")]
 mod wasm {
@@ -76,7 +78,9 @@ mod native {
     const RUSTLS_CONN_ESTIMATE_BYTES: usize = 36 * 1024;
 
     fn base_config() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
-        ureq::Agent::config_builder()
+        let config = ureq::Agent::config_builder();
+        let config = if cfg!(windows) { config.proxy(None) } else { config };
+        config
             .input_buffer_size(DEFAULT_INPUT_BUFFER_SIZE)
             .output_buffer_size(DEFAULT_OUTPUT_BUFFER_SIZE)
             .max_response_header_size(DEFAULT_INPUT_BUFFER_SIZE - 1)
@@ -143,6 +147,10 @@ mod native {
     /// `ureq::Agent::shutdown` only interrupts requests belonging to that agent. Plain `http://`
     /// configs from [`agent_config_for`] never touch the OS certificate store.
     pub fn build_agent(config: ureq::config::Config) -> ureq::Agent {
+        if cfg!(windows) {
+            let connector = connector_for(&config);
+            return ureq::Agent::with_parts(config, connector, crate::intranet::Resolver::default());
+        }
         let tls = config.tls_config();
         if matches_shared_tls(tls) {
             ureq::Agent::with_parts(

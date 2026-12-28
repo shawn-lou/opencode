@@ -83,7 +83,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           BUILD_ONLY: ${{ inputs.build_only }}
           REUSE_RUN: ${{ inputs.reuse_run }}
-          WINDOWS_ONLY: ${{ inputs.windows_only }}
+          WINDOWS_ONLY: ${{ github.event_name == 'push' || inputs.windows_only }}
           GH_TOKEN: ${{ github.token }}
         run: |
           base=$(node -p "require('./packages/cli/package.json').version")
@@ -240,9 +240,61 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Keep the Windows builds independent so a full Chromium and Office build does not
+  # compete for disk space and RAM with the desktop link or the installer.
+  windows-assets:
+    if: needs.plan.outputs.skip != 'true' && !inputs.reuse_run
+    needs: plan
+    runs-on: windows-2025
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [desktop, office, browser, tools]
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Identify all build inputs
+        id: tree
+        run: |
+          case "${{ matrix.part }}" in
+            tools) paths=".github/shiyou/runtime packages/desktop/crates/office-protocol packages/shiyou/skills" ;;
+            *) paths="packages/desktop packages/shiyou/dist-plugins brand" ;;
+          esac
+          echo "digest=$(git ls-tree HEAD $paths .github/shiyou/windows-assets.ps1 | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Restore staged Windows files
+        id: stage
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          key: shiyou-win-x64-${{ matrix.part }}-${{ env.VERSION }}-${{ steps.tree.outputs.digest }}
+          path: ${{ matrix.part }}.tar.zst
+      - name: Install Rust toolchain
+        if: steps.stage.outputs.cache-hit != 'true' && matrix.part != 'tools'
+        working-directory: packages/desktop
+        run: rustup toolchain install
+      - name: Stamp desktop version
+        if: steps.stage.outputs.cache-hit != 'true' && matrix.part == 'desktop'
+        run: packages/desktop/apps/desktop/scripts/set-crate-version.sh packages/desktop "$VERSION"
+      - name: Stage Windows files
+        if: steps.stage.outputs.cache-hit != 'true'
+        shell: pwsh
+        working-directory: packages/desktop
+        run: ../../.github/shiyou/windows-assets.ps1 -Part ${{ matrix.part }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: shiyou-win-${{ matrix.part }}
+          path: ${{ matrix.part }}.tar.zst
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+
   # Builds the Rust app (packages/desktop) around that CLI. The first build compiles every crate and Ghostty's terminal.
   desktop:
-    needs: [plan, build-cli]
+    needs: [plan, build-cli, windows-assets]
     strategy:
       fail-fast: false
       matrix:
@@ -275,11 +327,18 @@ jobs:
       - name: Stamp version
         if: runner.os == 'Windows'
         run: packages/desktop/apps/desktop/scripts/set-crate-version.sh packages/desktop "$VERSION"
+      - name: Download staged Windows files
+        if: runner.os == 'Windows'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: shiyou-win-*
+          merge-multiple: true
+          path: dist/windows
       - name: Build and package installer
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          .github/shiyou/package-windows.ps1 -Version $env:VERSION `
+          .github/shiyou/package-windows.ps1 -Version $env:VERSION -Assets dist/windows `
             -Cli packages/cli/dist/cli-windows-x64-baseline/bin/opencode.exe `
             -Out "dist/shiyou/shiyou-$env:VERSION-windows-x64-setup.exe"
       - name: Upload

@@ -653,7 +653,7 @@ fn embed_js_plugins(
 
 /// shiyou: built-in plugins left out of the app: the updater installs official OpenCode releases over it, usage shows
 /// OpenCode Go and Console budgets, services it turns off, and pairing lets other devices in (`brand/README.md`).
-const SHIYOU_EXCLUDED_PLUGINS: &[&str] = &["pairing", "updater", "usage"];
+const SHIYOU_EXCLUDED_PLUGINS: &[&str] = &["pairing", "updater", "usage", "ssh", "wsl"];
 
 /// shiyou: the strings of plugin `id` in shiyou's layer of the app's catalogs, where they are keyed `plugin.<id>.<key>`,
 /// as catalogs of the plugin's own by language. They come after the plugin's files, so they win (`catalog_table`).

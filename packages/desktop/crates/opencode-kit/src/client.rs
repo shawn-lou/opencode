@@ -208,6 +208,9 @@ pub(crate) fn resolve_url_addrs(url: &str) -> Vec<SocketAddr> {
 /// across attempts while giving each non-final attempt at least `min_slice` when time permits.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn connect_first_tcp(addrs: &[SocketAddr], deadline: Instant, min_slice: Duration) -> Option<TcpStream> {
+    if cfg!(windows) && addrs.iter().any(|addr| !net_trust::intranet::allows(addr.ip())) {
+        return None;
+    }
     for (idx, addr) in addrs.iter().enumerate() {
         let rem = deadline.saturating_duration_since(Instant::now());
         if rem.is_zero() {
