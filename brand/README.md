@@ -62,25 +62,22 @@ its free models ("OpenCode Free"), and the providers a Console workspace adds. T
 `shiyou.hide-opencode` (`packages/shiyou/src/hide-opencode`) removes those integrations and providers from shiyou's own
 server, so no list in the app shows them and the server never falls back to a free OpenCode model.
 
-shiyou also asks no outside service anything by itself:
+### Windows intranet builds
 
-- The server keeps to the model catalog bundled at build time: it never fetches `models.opencode.ai` (at start and
-  every 5 minutes in OpenCode). A server started by the desktop has `SHIYOU_SERVER_PORT`, which
-  `packages/cli/src/server-process.ts` reads. Model details for new models arrive with the next shiyou release.
-- The browser engine downloads from `opencode.ai/update` only when a browser page needs it, never quietly after launch,
-  and a page never checks for a newer one (`workspace/lifecycle/launch/mod.rs`, `crates/browser-pane/src/sidecar.rs`).
-  So the first page on a fresh install waits for the download.
-- A link's icon in a reply comes from the site itself (`https://<host>/favicon.ico`), not Google's favicon service
-  (`crates/session-view/src/images/markdown.rs`), as the Sources tiles already did. A site without one shows none.
+Windows x64 releases include the Office and Chromium engines and the CJK fonts. The application loads them from
+its install directory. A missing engine requires a repair from the installer. A chat never fetches link icons or
+remote Markdown images. The settings server uses the build's model catalog. Project configuration can reference
+local folders and plugins. The server skips Git references, package installs and plugin update checks.
 
-- Git references a config names (`references` with a `repository`) are left out of the list, so the server never
-  clones them or fetches them every day (`packages/core/src/reference.ts`; `startedByShiyou` in
-  `packages/util/src/shiyou-user-env.ts`). References to a local folder stay. A plugin can't do this: the server
-  starts cloning as soon as a project's config loads, before plugins have loaded.
+The Windows build sets `SHIYOU_INTRANET_BUILD=1` when compiling the CLI. Its HTTP transport forwards model,
+MCP and WebFetch requests through a loopback proxy that connects to checked private addresses. The desktop
+also checks resolved addresses. The embedded browser accepts loopback and literal private IPs. Public search,
+SSH and WSL plugins are disabled. See [the deployment guide](../.github/shiyou/INTRANET.md) for network ranges,
+DNS and the optional Windows policy for a dedicated account.
 
-What still goes out does so because the user did something: a provider, MCP server, web search or fetch, a browser
-page, an Office preview (its engine and CJK fonts), an SSH or WSL server, a plugin named in config, a bundled skill at
-work (Impeccable downloads its engine from GitHub at its first use).
+Arbitrary executables can use independent network stacks. A site requiring enforced isolation for every child
+process must restrict network egress at the endpoint or gateway, including internal relays and DNS.
+The per-user installer makes no global firewall changes. The older macOS releases do not have these controls.
 
 ## The server plugins
 
@@ -172,7 +169,7 @@ a project, `~/.claude` or `~/.agents` belong to other tools too.
 ### Bundled skills
 
 shiyou ships open source skills: Anthropic's docx, pptx, xlsx and pdf, opencode-skill-creator, Chrome's Modern Web
-Guidance, Superpowers, Matt Pocock's skills, Impeccable, Archify, Cloudflare's security audit and MinerU. They are in
+Guidance, Superpowers, Matt Pocock's skills, Impeccable, Archify and Cloudflare's security audit. They are in
 `packages/shiyou/skills`, one folder each, with their license and a `SOURCE.txt` that names the exact version and what
 shiyou changed. `script/skills-sources.ts` lists the versions and the changes. To update a skill, change its version
 there and run `bun run skills` in `packages/shiyou`, which writes the whole folder again; it fails when a change no
@@ -181,8 +178,10 @@ longer finds its place. Never edit the folder by hand.
 - Both package scripts in `.github/shiyou` copy the folder beside the CLI. The desktop names it in `SHIYOU_SKILLS` when
   it starts the server, and `shiyou.skills` adds the skills from there (`packages/shiyou/src/skills/bundled.ts`), where
   they are installed. A skill of the user's with the same ID, in any place the server reads, is used instead.
-- What the skills need is not included: Python, Node.js, LibreOffice, Pandoc, Poppler, MinerU, Impeccable's engine. The
-  Office, PDF, MinerU and Impeccable skills tell the agent to ask before it installs or downloads it.
+- The Windows installer includes private Python and Node runtimes, fixed document dependencies, Pandoc, Poppler,
+  qpdf, English and simplified Chinese OCR, the Impeccable engine and offline SheetJS. The server prepends these
+  tools to its own PATH. The LibreOffice MSI in `runtime/optional` is for offline installation by the operator.
+  The bundled list no longer contains MinerU. User-installed skills are preserved.
 - Usage reports, update checks and remote images of their tools are off: `shiyou.skills` sets each tool's own variable
   for shell commands, unless the user has set it. Modern Web Guidance reads its guides from its folder instead of
   running its npm package.
@@ -190,9 +189,7 @@ longer finds its place. Never edit the folder by hand.
   answer.
 - opencode-skill-creator's skill calls tools of its own plugin. `script/skill-creator.ts` builds that plugin from its
   source into `dist-plugins`, without its update check, and has its evaluations run on shiyou's server.
-- Left out for its license: Archify's Vue.js logo, which allows no commercial use. MinerU's license adds terms to Apache
-  2.0: above 100 million monthly users or USD 20 million monthly revenue it needs a commercial license, and an online
-  service has to say it uses MinerU.
+- Archify's Vue.js logo is excluded.
 
 ## Identity
 
@@ -238,15 +235,12 @@ The server upgrades its database on first start, and an older shiyou can't open 
 
 ## Releases
 
-`.github/workflows/shiyou-release.yml` builds this fork's CLI and the desktop client and publishes a GitHub Release
-tagged `shiyou-v<version>` with the macOS Apple Silicon DMG and the Windows x64 installer. To release, put the new
-version in `.github/shiyou/RELEASE`, describe it under a `## <version>` heading in `.github/shiyou/RELEASE_NOTES.md`
-and merge both to dev. The workflow publishes that section as the release's "What's new", and stops before building if
-it is missing. Merging a later change to the section updates the published release. Pushing a `shiyou-v<version>` tag or
-**shiyou-release → Run workflow** in the Actions tab works too, and its `build_only` option builds the installers of any
-branch without publishing them. It needs no secrets, so the builds are unsigned: the macOS app is ad-hoc signed and not
-notarized. `.github/shiyou/package-macos.sh` and `package-windows.ps1` make the packages, and work on a computer of that
-system too.
+Automatic releases from `dev` or a version tag build Windows x64 only. For a staged release, update
+`.github/shiyou/RELEASE` and the matching section in `.github/shiyou/RELEASE_NOTES.md`. Run `shiyou-release.yml`
+with `windows_only` and `build_only` selected. The workflow builds the CLI, desktop, Office and browser engines
+and document runtime. It verifies the staged programs on Windows and uploads the unsigned installer.
+Use `reuse_run` with the successful build's run ID to publish the same installer and SHA-256 at its source commit.
+Only a manual run with `windows_only` cleared includes the macOS build.
 
 Upstream's own workflows stay in place for easy syncs. `shiyou-disable-upstream-workflows.yml` turns them off in the
 fork (they triage and close pull requests, publish to OpenCode's channels, or need upstream's runners) and cancels

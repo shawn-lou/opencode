@@ -80,7 +80,9 @@ fn document_tools(env: &mut BTreeMap<String, String>, tools: &Path) {
     set(env, "TESSDATA_PREFIX", &tools.join("ocr/tessdata"));
     set(env, "IMPECCABLE_BIN", &tools.with_file_name("skills").join("impeccable/scripts/bin/windows-x64/impeccable.exe"));
     env.retain(|k, _| !k.eq_ignore_ascii_case("NODE_OPTIONS"));
-    env.insert("NODE_OPTIONS".into(), format!(r#"--require "{}""#, tools.join("node/intranet.cjs").display()));
+    // NODE_OPTIONS interprets backslashes inside double quotes as escapes.
+    let preload = tools.join("node/intranet.cjs").to_string_lossy().replace('\\', "/");
+    env.insert("NODE_OPTIONS".into(), format!(r#"--require "{preload}""#));
     for (key, value) in [
         ("PIP_NO_INDEX", "1"), ("PIP_DISABLE_PIP_VERSION_CHECK", "1"), ("PIP_CONFIG_FILE", "NUL"),
         ("UV_OFFLINE", "1"), ("NPM_CONFIG_OFFLINE", "true"), ("NPM_CONFIG_UPDATE_NOTIFIER", "false"),
@@ -94,6 +96,14 @@ fn document_tools(env: &mut BTreeMap<String, String>, tools: &Path) {
 
 /// Whether [`apply_env`] sets `key`, so a saved service environment can't move the server's files.
 pub(super) fn owns(key: &str) -> bool {
+    if cfg!(windows) && [
+        "PATH", "NODE_PATH", "NODE_OPTIONS", "TESSDATA_PREFIX", "SHIYOU_RUNTIME", "IMPECCABLE_BIN",
+        "PIP_NO_INDEX", "PIP_DISABLE_PIP_VERSION_CHECK", "PIP_CONFIG_FILE", "UV_OFFLINE",
+        "NPM_CONFIG_OFFLINE", "NPM_CONFIG_UPDATE_NOTIFIER", "CARGO_NET_OFFLINE", "GOPROXY", "GOTOOLCHAIN",
+        "OPENCODE_DISABLE_MODELS_FETCH", "OPENCODE_DISABLE_AUTOUPDATE",
+    ].iter().any(|name| name.eq_ignore_ascii_case(key)) {
+        return true;
+    }
     let ours = [USER_XDG, USER_CONFIG, PORT, SKILLS, "OPENCODE_CONFIG"];
     ROOTS.iter().map(|(root, _)| *root).chain(ours).any(|name| name.eq_ignore_ascii_case(key))
 }

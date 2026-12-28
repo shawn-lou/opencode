@@ -1,4 +1,4 @@
-# shiyou: package-windows.ps1 -Version <version> -Cli <opencode.exe> -Out <setup.exe>: builds shiyou for Windows x64
+# shiyou: package-windows.ps1 -Version <version> -Cli <opencode.exe> -Assets <staged files> -Out <setup.exe>: builds shiyou for Windows x64
 # with this fork's CLI in it and wraps it in OpenCode's own per-user setup, unsigned. Stamp the version first, from Git
 # Bash: packages/desktop/apps/desktop/scripts/set-crate-version.sh packages/desktop <version>. (In PowerShell `bash` can
 # be WSL's.) -Profile release-thin links in the memory a hosted runner has.

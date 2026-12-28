@@ -266,6 +266,8 @@ jobs:
         run: |
           case "${{ matrix.part }}" in
             tools) paths=".github/shiyou/runtime packages/desktop/crates/office-protocol packages/shiyou/skills" ;;
+            office) paths="packages/desktop/apps/office-engine packages/desktop/crates/office-preview packages/desktop/crates/office-protocol packages/desktop/rust-toolchain.toml packages/desktop/.cargo" ;;
+            browser) paths="packages/desktop/scripts/guardrails/engine-inputs.txt packages/desktop/crates/opencode-i18n/locales/locales.json packages/desktop/rust-toolchain.toml packages/desktop/.cargo" ;;
             *) paths="packages/desktop packages/shiyou/dist-plugins brand" ;;
           esac
           echo "digest=$(git ls-tree HEAD $paths .github/shiyou/windows-assets.ps1 | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
@@ -287,6 +289,15 @@ jobs:
         shell: pwsh
         working-directory: packages/desktop
         run: ../../.github/shiyou/windows-assets.ps1 -Part ${{ matrix.part }}
+      - name: Verify document tools in a path with spaces
+        if: matrix.part == 'tools'
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'shiyou document tools'
+          New-Item -Type Directory -Path $stage | Out-Null
+          & "$env:SystemRoot\System32\tar.exe" -xf tools.tar.zst -C $stage
+          if ($LASTEXITCODE) { throw 'Failed to extract offline tools' }
+          .github/shiyou/verify-windows.ps1 -Stage $stage -ToolsOnly
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: shiyou-win-${{ matrix.part }}

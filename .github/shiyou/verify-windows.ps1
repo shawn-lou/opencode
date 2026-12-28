@@ -1,11 +1,16 @@
 # Run the actual programs in the staged installer without the runner's search path.
-param([string] $Stage)
+param([string] $Stage, [switch] $ToolsOnly)
 $ErrorActionPreference = 'Stop'
 $tools = Join-Path $Stage 'runtime'
-foreach ($file in @('OpenCode Browser Engine\libcef.dll', 'OpenCode Browser Engine\opencode-browser-engine.dll',
-    'OpenCode Browser Engine\opencode-browser-engine.exe', 'OpenCode Office Engine\opencode-office-engine.exe',
-    'skills\impeccable\scripts\bin\windows-x64\impeccable.exe', 'runtime\optional\LibreOffice.msi')) {
-    if (!(Test-Path -LiteralPath (Join-Path $Stage $file) -PathType Leaf)) { throw "Missing $file" }
+if (!$ToolsOnly) {
+    foreach ($file in @('OpenCode Browser Engine\libcef.dll', 'OpenCode Browser Engine\opencode-browser-engine.dll',
+        'OpenCode Browser Engine\opencode-browser-engine.exe', 'OpenCode Office Engine\opencode-office-engine.exe',
+        'opencode-desktop.exe')) {
+        if (!(Test-Path -LiteralPath (Join-Path $Stage $file) -PathType Leaf)) { throw "Missing $file" }
+    }
+}
+if (!(Test-Path "$Stage\skills\impeccable\scripts\bin\windows-x64\impeccable.exe") -or !(Test-Path "$Stage\runtime\optional\LibreOffice.msi")) {
+    throw 'Missing offline Impeccable or LibreOffice payload'
 }
 if (Test-Path "$Stage\skills\mineru") { throw 'Unexpected MinerU skill' }
 if ((Get-Content -Raw "$Stage\skills\opencode-skill-creator\templates\viewer.html") -notmatch 'data:text/javascript;base64,') {
@@ -13,7 +18,7 @@ if ((Get-Content -Raw "$Stage\skills\opencode-skill-creator\templates\viewer.htm
 }
 $env:PATH = "$tools\python;$tools\node;$tools\pandoc;$tools\poppler\Library\bin;$tools\qpdf\bin;$tools\ocr;$env:SystemRoot\System32;$env:SystemRoot"
 $env:NODE_PATH = "$tools\node\node_modules"
-$env:NODE_OPTIONS = '--require "' + "$tools\node\intranet.cjs" + '"'
+$env:NODE_OPTIONS = '--require "' + "$tools\node\intranet.cjs".Replace('\', '/') + '"'
 $env:TESSDATA_PREFIX = "$tools\ocr\tessdata"
 $env:PYTHONDONTWRITEBYTECODE = '1'
 $env:PIP_NO_INDEX = '1'
@@ -50,6 +55,7 @@ else:
         & $cmd $arg
         if ($LASTEXITCODE) { throw "$cmd failed" }
     }
+    if ($ToolsOnly) { return }
     foreach ($ext in @('docx','xlsx','pptx')) {
         $lines = & "$Stage\opencode-desktop.exe" --office-check "$PWD\sample.$ext" | Out-String
         Write-Host $lines
