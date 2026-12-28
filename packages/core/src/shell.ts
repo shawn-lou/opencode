@@ -22,6 +22,7 @@ import {
 import { ChildProcess } from "effect/process"
 import { produce } from "immer"
 import { Shell } from "@opencode/schema/shell"
+import { shiyouChildEnv, shiyouIntranet } from "@opencode/util/shiyou-user-env"
 import { AppProcess } from "@opencode/util/process"
 import { CrossSpawnSpawner } from "@opencode/util/cross-spawn-spawner"
 import { makeGlobalNode, makeLocationNode } from "@opencode/util/effect/app-node"
@@ -980,7 +981,13 @@ const layer = () =>
         if (target.local) invocation.cwd = path.resolve(cwdBase, invocation.cwd)
 
         const id = Shell.ID.ascending()
-        const args = ShellSelect.args(invocation.shell, invocation.command)
+        // Windows PowerShell 5 does not route Invoke-WebRequest through HTTP_PROXY by default.
+        const args = ShellSelect.args(
+          invocation.shell,
+          target.local && shiyouIntranet && ShellSelect.ps(invocation.shell)
+            ? `[Net.WebRequest]::DefaultWebProxy = [Net.WebProxy]::new($env:HTTP_PROXY)\n${invocation.command}`
+            : invocation.command,
+        )
         const storagePath = target.local
           ? path.join(outputDir, `${id}.out`)
           : yield* ShellCapture.remoteStoragePath(target, invocation.cwd, location.project.id, id)
@@ -1015,7 +1022,9 @@ const layer = () =>
           info,
           args,
           env: Object.fromEntries(
-            Object.entries(invocation.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
+            Object.entries(target.local && shiyouIntranet ? shiyouChildEnv(invocation.env) : invocation.env).filter(
+              (entry): entry is [string, string] => entry[1] !== undefined,
+            ),
           ),
           timeout: invocation.timeout,
           toolCall: input.toolCall,

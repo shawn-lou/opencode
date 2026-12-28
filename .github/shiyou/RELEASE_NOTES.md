@@ -8,7 +8,7 @@ Release. Use `###` for headings inside a section, and keep each item on one line
 - Windows x64 only. Office previews, Chinese fonts, Chromium for PDF and web previews, and Impeccable come with the installer.
 - Includes private Python and Node runtimes, document libraries, Pandoc, Poppler, qpdf, and English and simplified Chinese OCR. The optional LibreOffice MSI is in `runtime/optional`. Setup does not run it.
 - Removes the bundled MinerU skill. Users keep their own skills and data.
-- Intranet mode keeps local models and MCP available. Public web search, external images, online plugin installation and automatic downloads are disabled. Use a managed outbound firewall policy for arbitrary external tools and shell processes.
+- Intranet mode keeps local models and MCP available. Public web search, external images, online plugin installation and automatic downloads are disabled. For arbitrary third-party programs and shells, deploy outbound controls on the network or a dedicated account. See `runtime/INTRANET.md` and `runtime/intranet-policy.ps1` in the install folder.
 
 ## 2.6.9
 

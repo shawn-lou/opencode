@@ -4,6 +4,7 @@ import { deserializeMessage, serializeMessage, type JSONRPCMessage, type Transpo
 import { Cause, Duration, Effect, Fiber, Option, Queue, Result, Scope, Stream } from "effect"
 import { ChildProcess } from "effect/process"
 import type { ChildProcessHandle } from "effect/process/ChildProcessSpawner"
+import { shiyouChildEnv, shiyouIntranet } from "@opencode/util/shiyou-user-env"
 import { Environment } from "../environment/index.js"
 import { FileAccess } from "../file-access.js"
 
@@ -105,7 +106,7 @@ export const make = Effect.fnUntraced(function* (options: Options) {
           const handle = yield* environment.spawner.spawn(
             ChildProcess.make(options.command, [...options.args], {
               cwd: options.cwd,
-              env: options.environment,
+              env: shiyouIntranet && environment.local ? shiyouChildEnv(options.environment) : options.environment,
               extendEnv: true,
               stdin: { stream: Stream.encodeText(Stream.fromQueue(outgoing)), endOnDone: true },
               stdout: "pipe",

@@ -278,8 +278,7 @@ export const SOURCES: readonly Source[] = [
             why: OFFLINE,
             file: "SKILL.md",
             find: "`pptxgenjs` is preinstalled — do not run `npm install` first; write the script and `require('pptxgenjs')` directly. Only if that require fails: `npm install pptxgenjs`.",
-            replace:
-              "Write the script and `require('pptxgenjs')` directly.",
+            replace: "Write the script and `require('pptxgenjs')` directly.",
           },
           {
             why: OFFLINE,
@@ -302,8 +301,7 @@ export const SOURCES: readonly Source[] = [
             why: OFFLINE,
             file: "SKILL.md",
             find: "`openpyxl`, `pandas`, and `markitdown` are preinstalled — do not run `pip install` first; write the script and import directly. Only if an import fails (or the `markitdown` command is missing): `pip install` the missing package.",
-            replace:
-              "Write the script and import `openpyxl` and `pandas` directly.",
+            replace: "Write the script and import `openpyxl` and `pandas` directly.",
           },
         ],
       },

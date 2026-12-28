@@ -41,6 +41,10 @@ try {
         & "$env:SystemRoot\System32\tar.exe" -xf (Join-Path $Assets "$part.tar.zst") -C $stage
         if ($LASTEXITCODE) { throw "Unpacking $part failed" }
     }
+    Copy-Item (Join-Path $PSScriptRoot 'intranet-policy.ps1') (Join-Path $stage 'runtime')
+    Copy-Item (Join-Path $PSScriptRoot 'INTRANET.md') (Join-Path $stage 'runtime')
+    python (Join-Path $PSScriptRoot 'verify-server.py') (Join-Path $stage 'opencode-cli.exe')
+    if ($LASTEXITCODE) { throw 'Model and MCP validation failed' }
     & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'verify-windows.ps1') -Stage $stage
     if ($LASTEXITCODE) { throw 'Offline smoke checks failed' }
     # The archive package.ps1 makes when it bundles a CLI itself, which the setup embeds.

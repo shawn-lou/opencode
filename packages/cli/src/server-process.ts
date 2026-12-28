@@ -6,7 +6,7 @@ import { LayerNode } from "@opencode/util/effect/layer-node"
 import { Global } from "@opencode/util/global"
 import { OPENCODE_ARTIFACT, OPENCODE_CHANNEL, OPENCODE_VERSION } from "./version"
 import { AppProcess } from "@opencode/util/process"
-import { restoreUserConfig, shiyouServerPort } from "@opencode/util/shiyou-user-env"
+import { intranetFetch, restoreUserConfig, shiyouIntranet, shiyouServerPort } from "@opencode/util/shiyou-user-env"
 import { randomBytes, randomUUID } from "node:crypto"
 import { Effect, Option, Redacted, Schema } from "effect"
 import { PersistentPty } from "@opencode/schema/persistent-pty"
@@ -111,6 +111,7 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
             channel: OPENCODE_CHANNEL,
           },
           hostname,
+          ...(shiyouIntranet ? { fetch: intranetFetch() } : {}),
           port,
           cors: options.cors ?? config.cors,
           password,
@@ -212,7 +213,12 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
         }),
       )
       if (server === undefined) return
-      if (registrationFile !== undefined && config.remote !== undefined && NetAddress.isInetAddress(server.address)) {
+      if (
+        !shiyouIntranet &&
+        registrationFile !== undefined &&
+        config.remote !== undefined &&
+        NetAddress.isInetAddress(server.address)
+      ) {
         const bound = NetAddress.formatIp(server.address.address)
         // A wildcard bind also listens on loopback, which is all the tunnel needs to reach.
         const target =

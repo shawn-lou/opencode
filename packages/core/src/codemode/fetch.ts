@@ -1,6 +1,7 @@
 export * as CodeModeFetch from "./fetch.js"
 
 import { Extension, Host } from "@opencode/codemode"
+import { intranetFetch, shiyouIntranet } from "@opencode/util/shiyou-user-env"
 import { isRecord } from "@opencode/util/record"
 import { Effect, Option } from "effect"
 import { Location } from "../location.js"
@@ -66,11 +67,12 @@ const fetch = (input: string | URL, given: Init = {}) =>
         ...Permission.invocation(execution),
       })
     const signal = AbortSignal.any([execution.signal, AbortSignal.timeout(TIMEOUT_MS)])
+    const send = shiyouIntranet ? intranetFetch() : globalThis.fetch
     let target = url
     let request = init
     for (let redirects = 0; ; redirects++) {
       const response = yield* Effect.tryPromise({
-        try: () => globalThis.fetch(target, { ...request, redirect: "manual", signal }),
+        try: () => send(target, { ...request, redirect: "manual", signal }),
         catch: (error) => error,
       })
       const location = response.headers.get("location")

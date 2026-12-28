@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import os from "os"
 import path from "path"
 import { pathToFileURL } from "url"
-import { restoreUserConfig, restoreUserXdg } from "../src/shiyou-user-env.js"
+import { restoreUserConfig, restoreUserXdg, shiyouChildEnv } from "../src/shiyou-user-env.js"
 
 const module = pathToFileURL(path.join(import.meta.dir, "../src/global-roots.ts")).href
 const root = path.join(os.tmpdir(), "shiyou-server")
@@ -109,4 +109,25 @@ describe("shiyou user OPENCODE_CONFIG", () => {
     restoreUserConfig(env)
     expect(env).toEqual({ OPENCODE_CONFIG: "/home/me/oc.json" })
   })
+})
+
+test("a session or MCP environment keeps its settings without replacing shiyou's network policy", () => {
+  const env = shiyouChildEnv({
+    HTTP_PROXY: "https://example.invalid",
+    nO_pROxy: "*",
+    pip_no_index: "0",
+    UV_OFFLINE: "0",
+    npm_config_offline: "false",
+    NODE_OPTIONS: "--no-warnings",
+    PATH: "/local/bin",
+    CUSTOM_MCP_FLAG: "1",
+  })
+  expect(env.HTTP_PROXY).toBe(process.env.HTTP_PROXY)
+  expect(env.nO_pROxy).toBe(process.env.nO_pROxy)
+  expect(env.pip_no_index).toBe(process.env.pip_no_index)
+  expect(env.UV_OFFLINE).toBe(process.env.UV_OFFLINE)
+  expect(env.npm_config_offline).toBe(process.env.npm_config_offline)
+  expect(env.NODE_OPTIONS).toBe(process.env.NODE_OPTIONS)
+  expect(env.PATH).toBe("/local/bin")
+  expect(env.CUSTOM_MCP_FLAG).toBe("1")
 })

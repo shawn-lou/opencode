@@ -244,6 +244,7 @@ export default { path: file, sha256: ${JSON.stringify(ripgrep.sha256)} }`
       OPENCODE_CLI_NAME: "'opencode'",
       OPENCODE_CHANNEL: `'${Script.channel}'`,
       OPENCODE_ARTIFACT: `'cli'`,
+      SHIYOU_INTRANET_BUILD: JSON.stringify(item.os === "win32" && process.env.SHIYOU_INTRANET_BUILD === "1"),
       ...(highlights ? { OPENCODE_RELEASE_HIGHLIGHTS: JSON.stringify(highlights) } : {}),
       OPENCODE_LIBC: item.os === "linux" ? `'${item.abi ?? "glibc"}'` : "undefined",
       // FFF_LIBC selects the fff native lib variant: "musl" or "gnu".

@@ -192,7 +192,9 @@ jobs:
       - name: Typecheck
         run: bun run typecheck:tsc
       - name: Test
-        run: for package in shiyou util ai; do (cd "packages/$package" && bun run test); done
+        run: |
+          for package in shiyou util ai; do (cd "packages/$package" && bun run test); done
+          (cd packages/cli && bun test test/shiyou-network.test.ts)
       - name: Install Rust toolchain
         working-directory: packages/desktop
         run: rustup toolchain install
@@ -229,6 +231,7 @@ jobs:
         run: bun run build --skip-web-ui && rm -rf dist/.bun
         env:
           OPENCODE_TARGET: ${{ matrix.target }}
+          SHIYOU_INTRANET_BUILD: "1"
           BUN_COMPILE_RELEASE: bun-v1.4.4
           OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
           GH_TOKEN: ${{ github.token }} # read-only; raises the rate limit for Bun release downloads

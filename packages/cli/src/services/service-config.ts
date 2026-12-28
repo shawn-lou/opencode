@@ -1,7 +1,7 @@
 import { Global } from "@opencode/util/global"
 import { OPENCODE_CHANNEL, OPENCODE_VERSION } from "../version"
 import { Hash } from "@opencode/util/hash"
-import { shiyouServerEnv } from "@opencode/util/shiyou-user-env"
+import { protectedVariable, shiyouIntranet, shiyouServerEnv } from "@opencode/util/shiyou-user-env"
 import { Service } from "@opencode/client/effect/service"
 import { OpenCode } from "@opencode/client/promise"
 import { Effect, FileSystem, Option, Result, Schedule, Schema } from "effect"
@@ -153,7 +153,10 @@ const paths = Effect.gen(function* () {
 export function processEnv(env: Info["env"]) {
   if (env === undefined) return undefined
   const { XDG_STATE_HOME: _state, ...rest } = env
-  return rest
+  if (!shiyouIntranet) return rest
+  return Object.fromEntries(
+    Object.entries(rest).filter(([key]) => key.toLowerCase() !== "path" && !protectedVariable(key)),
+  )
 }
 
 export const registrationFile = Effect.fnUntraced(function* () {

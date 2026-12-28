@@ -4,6 +4,7 @@ import type { Plugin } from "@opencode/plugin/effect/plugin"
 import { LayerNode } from "@opencode/util/effect/layer-node"
 import type { Generation } from "./service.js"
 import { httpClient, httpFetch } from "@opencode/util/effect/app-node-platform"
+import { shiyouIntranet } from "@opencode/util/shiyou-user-env"
 import { AppProcess } from "@opencode/util/process"
 import { Context, Effect, Scope } from "effect"
 import { Agent } from "../agent.js"
@@ -240,7 +241,7 @@ const pre = [
   VcsHgPlugin.Plugin,
   ModelsDevPlugin,
   ...ProviderPlugins,
-  ...WebSearchPlugins,
+  ...(shiyouIntranet ? [] : WebSearchPlugins),
   PatchTool.Plugin,
   ...OptimizePlugin.Plugins,
   VerbosityPlugin.Plugin,
@@ -272,7 +273,7 @@ const pre = [
   CodeModeAgentsPlugin.Plugin,
   TodoTool.Plugin,
   WebFetchTool.Plugin,
-  WebSearchTool.Plugin,
+  ...(shiyouIntranet ? [] : [WebSearchTool.Plugin]),
   WriteTool.Plugin,
   WarmingPlugin.Plugin,
 ] as const satisfies readonly InternalPlugin[]

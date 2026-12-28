@@ -8,6 +8,7 @@ import { Global } from "./global.js"
 import { EffectFlock } from "./effect-flock.js"
 import { makeGlobalNode } from "./effect/app-node.js"
 import { filesystem } from "./effect/app-node-platform.js"
+import { shiyouIntranet } from "./shiyou-user-env.js"
 import { NpmConfig } from "./npm-config.js"
 
 export class InstallFailedError extends Schema.TaggedError<InstallFailedError>()("NpmInstallFailedError", {
@@ -193,6 +194,7 @@ const stagingRetention = 60 * 60 * 1_000
 const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
+    if (shiyouIntranet) return unsupportedService
     const afs = yield* FSUtil.Service
     const global = yield* Global.Service
     const fs = yield* FileSystem.FileSystem

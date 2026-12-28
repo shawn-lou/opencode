@@ -2,6 +2,7 @@ export * as ConfigPluginSource from "./source.js"
 
 import { Directory, Document, type Entry } from "@opencode/schema/config"
 import { ConfigPlugin } from "@opencode/schema/config/plugin"
+import { shiyouIntranet } from "@opencode/util/shiyou-user-env"
 import { FSUtil } from "@opencode/util/fs-util"
 import { containsDirectory, sameDirectory } from "@opencode/util/path"
 import { Host } from "@opencode/plugin/host"
@@ -154,6 +155,10 @@ const scan = Effect.fn("ConfigPluginSource.scan")(function* (
     )
   const resolved = yield* Effect.forEach(configured, (operation) =>
     Effect.gen(function* () {
+      if (shiyouIntranet && operation.type === "add" && !path.isAbsolute(operation.target)) {
+        yield* Effect.logWarning("shiyou: only local plugins are available")
+        return Option.none<Operation>()
+      }
       if (operation.type === "remove" || !path.isAbsolute(operation.target)) return Option.some(operation)
       if (yield* fs.isFile(operation.target)) {
         yield* Effect.logWarning("configured plugin path must be a directory", { target: operation.target })

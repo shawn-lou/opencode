@@ -9,6 +9,35 @@
  * Keep in sync with packages/desktop/apps/desktop/src/workspace/servers/sidecar/shiyou.rs.
  */
 
+// The packaged CLI retains the same network policy when restarted without the desktop.
+declare const SHIYOU_INTRANET_BUILD: boolean
+export const shiyouIntranet =
+  (typeof SHIYOU_INTRANET_BUILD !== "undefined" && SHIYOU_INTRANET_BUILD) ||
+  (typeof process !== "undefined" && process.platform === "win32" && !!process.env.SHIYOU_SERVER_PORT)
+
+// Use the private proxy for every server HTTP client, including custom providers and MCP.
+// Capture it before loading project plugins. Bun performs redirects through the same proxy.
+export function intranetFetch() {
+  const proxy = process.env.HTTP_PROXY
+  if (!proxy || !/^http:\/\/127\.0\.0\.1:\d+$/.test(proxy)) throw new Error("shiyou: intranet proxy unavailable")
+  return (url: string | URL | Request, init?: RequestInit) => fetch(url, { ...init, proxy })
+}
+
+// Saved sessions and skill-specific variables must not restore an old proxy, or
+// re-enable online package installation. Never send host variables to remote targets.
+export function protectedVariable(key: string) {
+  return /^(?:.*_proxy|node_options|node_path|shiyou_.*|npm_config_(?:offline|update_notifier)|pip_(?:no_index|disable_pip_version_check|config_file)|uv_offline|cargo_net_offline|goproxy|gotoolchain|opencode_disable_(?:autoupdate|models_fetch))$/i.test(
+    key,
+  )
+}
+
+export function shiyouChildEnv(env: Readonly<Record<string, string | undefined>>) {
+  return Object.fromEntries([
+    ...Object.entries(env).filter(([key]) => !protectedVariable(key)),
+    ...Object.entries(process.env).filter(([key]) => protectedVariable(key)),
+  ])
+}
+
 const USER_XDG = "SHIYOU_USER_XDG"
 
 const KEYS = ["XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"] as const
