@@ -3,6 +3,11 @@
 Each release needs a `## <version>` section here. `shiyou-release.yml` publishes it as "What's new" on the GitHub
 Release. Use `###` for headings inside a section, and keep each item on one line: GitHub shows line breaks in releases.
 
+## 2.6.11
+
+- Windows x64 only. Setup now installs a private copy of LibreOffice alongside shiyou. No separate MSI, system PATH change or Office file association change is needed.
+- Word skills can convert legacy Word 97–2003 documents (.doc) to .docx before reading or editing. Keep the original and check formatting after conversion.
+
 ## 2.6.10
 
 - Windows x64 only. Office previews, Chinese fonts, Chromium for PDF and web previews, and Impeccable come with the installer.

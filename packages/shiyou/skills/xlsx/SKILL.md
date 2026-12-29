@@ -13,7 +13,7 @@ The shiyou Windows installer includes the document tools. Use the private `pytho
 - On Windows replace `python3` with `python`. Use `python -m markitdown` for text extraction.
 - Python packages `openpyxl`, `pandas`, `defusedxml`, `lxml` and `markitdown[xlsx]`.
 - Programs: LibreOffice (calculating formulas).
-- LibreOffice is optional. If absent, explain which operation needs the offline installer. Never report a rendered preview or formula recalculation without running it.
+- On Windows use the bundled LibreOffice on PATH for conversion and rendering. Never report a rendered preview or formula recalculation without running it.
 
 | Task | Approach |
 |---|---|

@@ -70,7 +70,7 @@ pub(super) fn apply_env(env: &mut BTreeMap<String, String>) {
 // as the skills. Native PTYs and local MCP processes also inherit this environment.
 fn document_tools(env: &mut BTreeMap<String, String>, tools: &Path) {
     let original = super::shell_env::lookup_env(Some(env), "PATH").unwrap_or_default();
-    let paths = ["python", "node", "pandoc", "poppler/Library/bin", "qpdf/bin", "ocr"]
+    let paths = ["python", "node", "pandoc", "poppler/Library/bin", "qpdf/bin", "ocr", "LibreOffice/program"]
         .map(|dir| tools.join(dir));
     if let Ok(path) = std::env::join_paths(paths.into_iter().chain(std::env::split_paths(&original))) {
         set(env, "PATH", Path::new(&path));

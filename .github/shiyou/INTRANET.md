@@ -40,7 +40,7 @@
 - Word、Excel、PowerPoint 使用安装目录中的 Office 引擎和中日韩字体。PDF 和本地 HTML 预览使用随附的 Chromium。
 - 在识油的 Shell 中直接使用 `python` 和 `node`。已提供 python-docx、python-pptx、openpyxl、pandas、markitdown、PDF 处理库、docx、pptxgenjs、sharp 等。运行时不修改全局 PATH。
 - Pandoc、Poppler、qpdf、Tesseract 和简体中文、英文识别数据已随包提供。可用 `tesseract --list-langs` 核对。
-- 需要 LibreOffice 进行格式转换、修订处理或公式重算时，用安装目录下的 `runtime\optional\LibreOffice.msi` 离线安装。请遵循单位软件安装要求。
+- 识油自动部署私有 LibreOffice 到 `runtime\LibreOffice`，无需单独安装。可在识油 Shell 中使用 `soffice` 转换格式。处理旧版 Word 时先将 `.doc` 转为 `.docx`，保留原文件。
 - 默认技能清单已去除 MinerU。升级会保留用户自行导入的技能和既有 MCP 配置。请单独复核这些自定义项。
 
 ## 上线验收

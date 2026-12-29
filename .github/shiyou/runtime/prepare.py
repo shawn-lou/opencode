@@ -118,16 +118,22 @@ for lang, sha in {
     download(f"https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/{lang}.traineddata",
              ocr / "tessdata" / (lang + ".traineddata"), sha)
 
-# Ship the official installer intact. Never install it on the host without the operator's choice.
+# Extract the verified MSI on the runner. Setup deploys only the relocatable application tree.
 msi = "26.8.4/win/x86_64/LibreOffice_26.8.4_Win_x86-64.msi"
 for channel in ["stable", "old"]:
     try:
         base = "https://download.documentfoundation.org/libreoffice/stable/" if channel == "stable" else "https://downloadarchive.documentfoundation.org/libreoffice/old/"
-        download(base + msi, tools / "optional/LibreOffice.msi",
+        download(base + msi, cache / "LibreOffice.msi",
                  "ee44cbdb322e78eb730ccc4f6a3363443f71918b8ac7970dd3297a44da4588db")
         break
     except subprocess.CalledProcessError:
         if channel == "old":
             raise
+
+image = cache / "office-image"
+subprocess.run(["msiexec.exe", "/a", cache / "LibreOffice.msi", "/qn", "/norestart",
+                f"TARGETDIR={image}"], check=True, timeout=600)
+program, = image.rglob("program/soffice.exe")
+shutil.move(program.parent.parent, tools / "LibreOffice")
 
 temp.cleanup()

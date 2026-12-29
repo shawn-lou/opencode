@@ -13,7 +13,7 @@ The shiyou Windows installer includes the document tools. Use the private `pytho
 - On Windows replace `python3` with `python`. Use `python -m markitdown` for text extraction.
 - Node packages `pptxgenjs` and, for icons, `react-icons`, `react`, `react-dom` and `sharp`; Python packages `python-pptx`, `Pillow`, `defusedxml`, `lxml` and `markitdown[pptx]`.
 - Programs: LibreOffice (rendering), Poppler's `pdftoppm` (slide images).
-- LibreOffice is optional. If absent, explain which operation needs the offline installer. Never report a rendered preview or formula recalculation without running it.
+- On Windows use the bundled LibreOffice on PATH for conversion and rendering. Never report a rendered preview or formula recalculation without running it.
 - PowerShell has no `zip`, `rm -f` or `ls -1`. This makes `out.docx` from the folder `unpacked`, like the `rm` and `zip` commands below, for any Office file: `python -c "import pathlib,sys,zipfile; r=pathlib.Path(sys.argv[1]); z=zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED); [z.write(f,f.relative_to(r).as_posix()) for f in sorted(r.rglob('*')) if f.is_file()]; z.close()" unpacked out.docx`
 
 A `.pptx` is a ZIP archive of XML files. Choose your approach by task:
